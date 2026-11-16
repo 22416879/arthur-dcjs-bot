@@ -1,5 +1,5 @@
 import { SlashCommandBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } from 'discord.js';
-import { createCanvas, loadImage, } from 'canvas';
+import { createCanvas, loadImage,registerFont } from 'canvas';
 import mongoose from 'mongoose';
 import { Card } from '../../database/Card.js';
 import path from 'path';
@@ -8,6 +8,10 @@ import { fileURLToPath } from 'url';
 // 💡 取得當前 index.js 所在的目錄絕對路徑 (相容 ESM)
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// 🎯 第 11 行開始：直接用定義好的 __dirname 註冊微軟正黑體粗體
+const fontPath = path.join(__dirname, '../../fonts/MicrosoftJhengHeiBold-01.ttf');
+registerFont(fontPath, { family: 'MicrosoftJhengHeiBold' });
 
 // 💡 完美對齊您左側檔案樹純英文命名的 font1.otf 與 font2.ttf 實體檔案，絕無多餘逗號與括號
 // ⬇️ 改成與你左側檔案樹完全相同的「大小寫」與「副檔名」
@@ -82,7 +86,7 @@ export const command = new SlashCommandBuilder().setName('drop').setDescription(
 
 export const action = async (interaction) => {
   const userId = interaction.user.id;
-  const COOLDOWN_TIME = 1 * 60 * 1000; 
+  const COOLDOWN_TIME = 5 * 60 * 1000; 
 
   if (!interaction.client.dropCooldowns) interaction.client.dropCooldowns = new Map();
   if (!interaction.client.btnCooldowns) interaction.client.btnCooldowns = new Map();
@@ -202,7 +206,7 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
       ctx.restore();
 
       ctx.save();
-      ctx.font = "28px 'MantouSans-Regular', serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; 
+      ctx.font = "28px 'MicrosoftJhengHeiBold', serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; 
       const displayName = card.characterName || card.name || "未知角色";
       ctx.strokeStyle = card.rarityStroke; ctx.lineWidth = 1.5; ctx.strokeText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28);
       ctx.fillStyle = '#ffffff'; ctx.fillText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28); 
@@ -230,7 +234,7 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
     collector.on('collect', async btnInteraction => {
       if (!btnInteraction.isButton()) return;
       const clickerId = btnInteraction.user.id;
-      const CLAIM_COOLDOWN_TIME = 15 * 60 * 1000; 
+      const CLAIM_COOLDOWN_TIME = 1 * 60 * 1000; 
 
       if (btnCooldowns.has(clickerId)) {
         const expire = btnCooldowns.get(clickerId) + CLAIM_COOLDOWN_TIME;
