@@ -293,9 +293,20 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
         await newOwnedCard.save();
 
 
-        row = createComponentsRow(interaction.id, claimStatus, false);
+                row = createComponentsRow(interaction.id, claimStatus, false);
         await interaction.editReply({ components: [row] });
-        await interaction.followUp({ content: `🎉 恭喜 <@${clickerId}> 成功搶到了 **${realCharacterName}** (\`${targetCard.rarityCode}\` / NO.${String(targetCard.cardNumber).padStart(5, '0')})！` });
+
+        const bonusMessages = {
+            'R': ' 還不錯喔',
+            'SR': ' 精彩！',
+            'SSR': ' 你的運氣真是不賴，太強了！',
+            'SSS': ' 天啊！這簡直是奇蹟，你是天選之子吧！！'
+        };
+        const rarityKey = String(targetCard.rarityCode || '').toUpperCase().trim();
+        const extraText = bonusMessages[rarityKey] || '';
+
+        await interaction.followUp({ content: `🎉 恭喜 <@${clickerId}> 成功搶到了 **${realCharacterName}** (\`${targetCard.rarityCode}\` / NO.${String(targetCard.cardNumber).padStart(5, '0')})！${extraText}` });
+
         
         if (claimStatus.every(status => status === true)) collector.stop();
       } catch (err) {
