@@ -13,6 +13,7 @@ import { createCanvas, loadImage } from 'canvas';
 import { inventoryDB } from '../../database/inventoryDB.js';
 import { Card } from '../../database/Card.js';
 import mongoose from 'mongoose';
+import { generateCardTalent } from '../../core/battleEngine.js';
 
 // 五種招募券各自獨立兌換 1 張 UR 卡的比例
 const TICKET_RATES = { sss_ticket: 5, ssr_ticket: 10, sr_ticket: 20, r_ticket: 40, c_ticket: 80 };
@@ -213,7 +214,9 @@ const allUrTemplates = await urCollection.find({}).toArray();
                     rarity: 6,
                     quality: base.quality || 6,
                     ownerId: interaction.user.id,
-                    code: uniquePlayerCode
+                    code: uniquePlayerCode,
+                    battleData: generateCardTalent(base.rarityCode || 'UR')
+
                 });
 
                 await newCard.save();

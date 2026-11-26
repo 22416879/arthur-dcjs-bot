@@ -17,7 +17,12 @@ export const action = async (interaction) => {
         r_ticket: '🎟️ R 級招募券',
         sr_ticket: '🎟️ SR 級招募券',
         ssr_ticket: '🎟️ SSR 級招募券',
-        sss_ticket: '🎟️ SSS 級招募券'
+        sss_ticket: '🎟️ SSS 級招募券',
+         weapon: '⚔️ 精鋼鍛造武器',
+         sr_orb: '🔮 SR 寶珠',
+ssr_orb: '🔮 SSR 寶珠',
+sss_orb: '🔮 SSS 寶珠',
+
     };
 
     // 3. 獲取玩家在該伺服器的自訂暱稱
@@ -40,7 +45,7 @@ export const action = async (interaction) => {
         if (count > 0) {
             inventoryEmbed.addFields({
                 name: `${itemNames[key]}`,
-                value: `擁有數量：\`${count}\` 張`,
+                value: `擁有數量：\`${count}\``,
                 inline: false
             });
             hasItems = true; 

@@ -56,10 +56,23 @@ export const inventoryDB = {
         
         db[userId][ticketType] = (db[userId][ticketType] || 0) + amount;
         
-        // 確保不會扣到負數
+               // 確保不會扣到負數
         if (db[userId][ticketType] < 0) db[userId][ticketType] = 0;
         
         writeDB(db);
         return db[userId];
+    }, // <--- 記得這裡補一個逗號！
+
+    // 新增：更新玩家的任意自訂欄位（用於鐵匠鋪 Buff、公會戰績等）
+    update: (userId, newFields) => {
+        const db = readDB();
+        if (!db[userId]) {
+            inventoryDB.get(userId);
+            return inventoryDB.update(userId, newFields);
+        }
+        db[userId] = { ...db[userId], ...newFields };
+        writeDB(db);
+        return db[userId];
     }
 };
+

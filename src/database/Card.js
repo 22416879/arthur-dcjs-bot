@@ -10,7 +10,13 @@ const cardSchema = new mongoose.Schema({
     quality: { type: Number, required: true },   
     ownerId: { type: String, default: null },     
     createdAt: { type: Date, default: Date.now }, // 🎯 修正 1：這裡幫你補上了最關鍵的「逗號」！
-    code: { type: String, default: "" }           // 🎯 修正 2：清空了夾在中間的中文亂碼
+    code: { type: String, default: "" }  ,
+    // 在你原本的 CardSchema 裡面多加這一個欄位：
+battleData: {
+  type: Object,
+  default: null
+}
+         // 🎯 修正 2：清空了夾在中間的中文亂碼
 });
 
 // 🛠️ 完美雙重導出：同時相容您專案中有些地方用 import、有些地方用 require 呼叫的架構，防止 Vite-node 重複載入崩潰

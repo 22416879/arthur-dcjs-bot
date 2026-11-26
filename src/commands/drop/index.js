@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import { Card } from '../../database/Card.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { generateCardTalent } from '../../core/battleEngine.js';
+
 
 // 💡 取得當前 index.js 所在的目錄絕對路徑 (相容 ESM)
 const __filename = fileURLToPath(import.meta.url);
@@ -287,7 +289,8 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
           rarity: rarityNumber,                                               
           quality: 4,                                  
           ownerId: clickerId,
-          code: uniquePlayerCode // 🔥 永久綁定這組在當下全宇宙都絕對唯一的 6 位數短碼！
+          code: uniquePlayerCode,// 🔥 永久綁定這組在當下全宇宙都絕對唯一的 6 位數短碼！
+           battleData: generateCardTalent(targetCard.rarityCode)
         });
 
         await newOwnedCard.save();
