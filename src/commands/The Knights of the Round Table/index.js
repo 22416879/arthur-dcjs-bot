@@ -14,7 +14,7 @@ import mongoose from 'mongoose';
 const rarityMap = { 1: 'C', 2: 'R', 3: 'SR', 4: 'SSR', 5: 'SSS', 6: 'UR', 'UR': 'UR' };
 
 export const command = new SlashCommandBuilder()
-    .setName('knights_album')
+    .setName('圓桌騎士團')
     .setDescription('圓桌騎士團名冊管理：展示、儲存或更新你的 12 席騎士團相簿')
     .addStringOption(option => 
         option.setName('codes')

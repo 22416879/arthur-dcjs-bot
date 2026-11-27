@@ -22,25 +22,26 @@ function getTodayString() {
 }
 
 export const command = new SlashCommandBuilder()
-  .setName('forge')
+  .setName('德瓦夫鐵匠鋪')
   .setDescription('前往德瓦夫鐵匠鋪購買武器或打聽消息');
 
 export const action = async (interaction) => {
   const userId = interaction.user.id;
-  const lordName = interaction.user.username;
+  const lordName = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
 
   // 2. 從真實的 JSON 資料庫讀取玩家數據（若無欄位則給予預設值）
   const dbInventory = inventoryDB.get(userId);
   if (dbInventory.weapon === undefined) dbInventory.weapon = 0;
   if (!dbInventory.forgeBuff) {
-    dbInventory.forgeBuff = { remainingBattles: 0, bonus: { hp: 30, atk: 5, def: 5 } };
+    dbInventory.forgeBuff = { remainingBattles: 0, bonus: { hp: 100, atk: 20, def: 20 } };
   }
 
   const mainEmbed = new EmbedBuilder()
     .setColor(0xd35400)
     .setTitle('🔨 德瓦夫鐵匠鋪')
     .setDescription('「本店乃卡梅洛最好的鐵匠舖子，由我德瓦夫出馬，包老闆滿意！敢問老闆今日是來？」')
-    .setFooter({ text: '鍛造武器可用於公會強化卡片 ｜ 打聽消息每日限一次' });
+    .setFooter({ text: '鍛造武器可用於公會強化卡片 ｜ 打聽消息每日限一次' })
+    .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1795783875/%E5%BE%B7%E7%93%A6%E5%A4%AB.jpg');
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder()
@@ -100,7 +101,7 @@ export const action = async (interaction) => {
     // ==========================================
     if (i.customId === 'forge_rumor') {
       const today = getTodayString();
-
+const IS_TESTING = true; // 🔥 測試時設為 true（無限次），正式上線改回 false（一日一次）
       if (currentInv.lastRumorDate === today) {
         return i.update({
           content: '🍺 德瓦夫喝了一口麥酒：「老闆，今天的消息都跟你說光啦！明天再來找我聊聊吧！」',
@@ -114,7 +115,7 @@ export const action = async (interaction) => {
         lastRumorDate: today,
         forgeBuff: {
           remainingBattles: 3,
-          bonus: { hp: 30, atk: 5, def: 5 }
+          bonus: { hp: 100, atk: 20, def: 20 }
         }
       });
 
@@ -122,7 +123,7 @@ export const action = async (interaction) => {
       const rumorEmbed = new EmbedBuilder()
         .setColor(0xf1c40f)
         .setTitle('🍺 鐵匠鋪的秘聞')
-        .setDescription(`德瓦夫湊近壓低聲音說道：\n> ${randomRumor}\n\n✨ **領主 ${lordName} 增廣了見聞，領導力提升！**\n🛡️ **增益效果**：接下來 **3 場** 地下城戰鬥，全出戰卡片 **HP +30 / ATK +5 / DEF +5**！`);
+        .setDescription(`德瓦夫湊近壓低聲音說道：\n> ${randomRumor}\n\n✨ **領主 ${lordName} 增廣了見聞，領導力提升！**\n🛡️ **增益效果**：接下來 **3 場** 地下城戰鬥，全出戰卡片 **HP +100 / ATK +20 / DEF +20**！`);
 
       return i.update({ embeds: [rumorEmbed], components: [] });
     }

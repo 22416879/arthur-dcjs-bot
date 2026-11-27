@@ -1,58 +1,60 @@
 // src/core/battleEngine.js
+import mongoose from 'mongoose'; // 🔥 1. 新增：引入 mongoose
 
-// 五大災害等級怪獸設定（圖片網址之後隨時補進 images 陣列即可）
+// 🔥 2. 新增：連接資料庫裡的 monster_cards 集合
+const monsterCardSchema = new mongoose.Schema({
+  name: String,
+  imageUrl: String
+}, { collection: 'monster_cards' });
+
+const MonsterCard = mongoose.models.MonsterCard || mongoose.model('MonsterCard', monsterCardSchema);
+
+// 五大災害等級怪獸設定（🔥 3. 修改：刪掉原本的 images 陣列）
 const MONSTERS = {
   Wolf: {
     rankName: '狼級',
     hp: 800,
     atk: 120,
     def: 80,
-    names: ['暗影野狼', '荒野哥布林', '腐蝕史萊姆'],
-    images: []
+    names: ['暗影野狼', '荒野哥布林', '腐蝕史萊姆', '血腥兔蛙']
   },
   Tiger: {
     rankName: '虎級',
     hp: 1100,
     atk: 150,
     def: 110,
-    names: ['狂暴劍齒虎', '重裝半獸人', '雙頭食人魔'],
-    images: []
+    names: ['狂暴劍齒虎', '重裝半獸人', '雙頭食人魔', '十足鬼王蛛']
   },
   Demon: {
     rankName: '鬼級',
     hp: 1450,
     atk: 185,
     def: 140,
-    names: ['深淵石像鬼', '地獄三頭犬', '骸骨騎士長'],
-    images: []
+    names: ['深淵石像鬼', '地獄三頭犬', '骸骨騎士長']
   },
   Dragon: {
     rankName: '龍級',
     hp: 1850,
     atk: 220,
     def: 175,
-    names: ['災厄紅龍', '遠古冰霜巨龍', '混沌九頭蛇'],
-    images: []
+    names: ['災厄紅龍', '遠古冰霜巨龍', '混沌九頭龍']
   },
   God: {
     rankName: '神級',
     hp: 2300,
     atk: 260,
     def: 210,
-    names: ['終焉墮天使', '虛空支配者', '滅世古神'],
-    images: []
+    names: ['終焉墮天使', '虛空支配者', '滅世古神']
   }
 };
 
-// 可放在 src/core/battleEngine.js 裡
+// 可放在 src/core/battleEngine.js 裡（這段保持原樣不動）
 export function generateCardTalent(rarity) {
   const r = String(rarity).toUpperCase();
-  // 只有 SSS (5) 和 UR (6) 才有戰鬥屬性與天賦
   if (r !== '5' && r !== '6' && r !== 'SSS' && r !== 'UR') {
     return null;
   }
 
-  // UR (6) 保底 10 ~ 20 次，SSS (5) 則是 5 ~ 15 次
   const isUR = r === '6' || r === 'UR';
   const min = isUR ? 1 : 1;
   const max = isUR ? 20 : 20;
@@ -70,22 +72,21 @@ export function generateCardTalent(rarity) {
   };
 }
 
-
-
-// 幸運必殺技池
+// 幸運必殺技池（這段保持原樣不動）
 const ULTIMATE_SKILLS = [
   { name: '正義之光', multiplier: 1.8, desc: '聖光貫穿了黑暗' },
   { name: '破滅斬擊', multiplier: 2.0, desc: '凝聚全身魔力揮出致命一擊' },
   { name: '神聖審判', multiplier: 1.6, desc: '天降雷霆轟擊對手' }
 ];
 
-// 依等級生成一隻怪獸
-export function spawnMonster(rank) {
+// 🔥 4. 修改：加上 async，自動去 monster_cards 撈同名怪獸的圖片
+export async function spawnMonster(rank) {
   const template = MONSTERS[rank] || MONSTERS.Wolf;
   const name = template.names[Math.floor(Math.random() * template.names.length)];
-  const image = template.images.length > 0
-    ? template.images[Math.floor(Math.random() * template.images.length)]
-    : null;
+
+  // 去資料庫找這隻怪獸的圖片網址
+  const monsterDoc = await MonsterCard.findOne({ name: name }).lean();
+  const image = monsterDoc?.imageUrl || null;
 
   return {
     rank: template.rankName,

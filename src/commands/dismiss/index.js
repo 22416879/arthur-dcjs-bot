@@ -13,7 +13,7 @@ const ticketNames = {
 };
 
 export const command = new SlashCommandBuilder()
-    .setName('dismiss')
+    .setName('解雇')
     .setDescription('解雇單張或多張卡牌並獲得對應招募券')
     .addStringOption(option => 
         option.setName('codes')

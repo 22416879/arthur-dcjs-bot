@@ -46,7 +46,7 @@ async function generateUniqueNumber(cardsCollection, cloudinaryPublicId) {
 }
 
 export const command = new SlashCommandBuilder()
-    .setName('tavern')
+    .setName('酒館')
     .setDescription('使用指定招募券，招募限定 UR 卡牌');
 
 export const action = async (interaction) => {

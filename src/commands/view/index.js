@@ -192,7 +192,7 @@ textGradient.addColorStop(1, rarity.colors.at(1));
 }
 module.exports = {
     command: new SlashCommandBuilder()
-        .setName("view")
+        .setName("查看卡牌")
         .setDescription("查看自己收藏的卡牌（還原為獲得時的卡面樣子）")
         .addStringOption(option => 
             option.setName("id")

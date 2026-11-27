@@ -6,7 +6,7 @@ import {
 import CardModel from '../../database/Card.js'; 
 
 export const command = new SlashCommandBuilder()
-    .setName('trade')
+    .setName('交易')
     .setDescription('與另一位玩家開啟卡片交易視窗（3分鐘內有效）')
     .addUserOption(option => option.setName('target').setDescription('你想交易的對象').setRequired(true));
 

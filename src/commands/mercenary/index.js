@@ -84,8 +84,8 @@ async function generateUniqueNumber(cardsCollection, cloudinaryPublicId) {
 }
 
 export const command = new SlashCommandBuilder()
-  .setName('mercenary')
-  .setDescription('前往傭兵協會使用魔物寶珠兌換專屬卡片');
+  .setName('傭兵協會')
+  .setDescription('前往傭兵協會使用魔物寶珠兌換地下城卡片獎勵');
 export const action = async (interaction) => {
   const userId = interaction.user.id;
   const lordName = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
@@ -100,10 +100,11 @@ export const action = async (interaction) => {
     .setColor(0x2c3e50)
     .setTitle('🗡️ 卡梅洛傭兵協會')
     .setDescription(
-      `「歡迎光臨，領主 **${lordName}**。我們傭兵協會不收國家印的那些招募券，只認地下城魔物身上的**魔物寶珠**！」\n\n` +
+      `「呦!，領主大人 **${lordName}**。我是傭兵協會會長馬可，事先說好，傭兵協會可不收國家印的那些招募券，只認地下城魔物身上的**寶珠**！」\n\n` +
       `🔮 **目前持有寶珠**：SR 寶珠 \`${srCount}\` 顆 ｜ SSR 寶珠 \`${ssrCount}\` 顆 ｜ SSS 寶珠 \`${sssCount}\` 顆\n` +
       `*（提示：選定卡片領取的瞬間才會扣除寶珠，超時未選不會損失寶珠）*`
-    );
+    )
+    .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1795783355/%E5%82%AD%E5%85%B5%E5%8D%94%E6%9C%83.jpg');
 
   const orbRow = new ActionRowBuilder().addComponents(
     new ButtonBuilder()

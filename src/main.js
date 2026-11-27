@@ -71,12 +71,12 @@ client.on('messageCreate', async (message) => {
     const paramId = args.length > 1 ? args[1] : null; // 這裡會精準拿到 "#00000"
 
     const shortcutMap = {
-        'ad': 'drop',
-        'acd': 'cooldown',
-        'ac': 'collection',
-        'av': 'view',
-        'at': 'trade',
-        'ab': 'burn'
+        'ad': '掉卡',
+        'acd': '冷卻',
+        'ac': '收藏',
+        'av': '查看卡牌',
+        'at': '交易',
+        'ab': '解雇'
     };
 
     if (shortcutMap[commandName]) {

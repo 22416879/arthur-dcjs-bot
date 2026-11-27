@@ -84,7 +84,7 @@ function createComponentsRow(interactionId, claimStatus, isExpired = false) {
   return row;
 }
 
-export const command = new SlashCommandBuilder().setName('drop').setDescription('隨機掉落 3 張動漫卡片！');
+export const command = new SlashCommandBuilder().setName('掉卡').setDescription('隨機掉落 3 張動漫卡片！');
 
 export const action = async (interaction) => {
   const userId = interaction.user.id;

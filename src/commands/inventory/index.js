@@ -2,7 +2,7 @@ import { SlashCommandBuilder, EmbedBuilder } from 'discord.js';
 import { inventoryDB } from '../../database/inventoryDB.js'; // 💡 引入你剛才寫好的資料庫工具
 
 export const command = new SlashCommandBuilder()
-    .setName('inventory')
+    .setName('道具背包')
     .setDescription('查看背包道具');
 
 export const action = async (interaction) => {

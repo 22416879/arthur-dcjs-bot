@@ -2,7 +2,7 @@ const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 
 module.exports = {
     command: new SlashCommandBuilder()
-        .setName('cooldown')
+        .setName('冷卻')
         .setDescription('顯示當前搶卡與掉卡的剩餘冷卻時間'),
 
     async action(interaction) {

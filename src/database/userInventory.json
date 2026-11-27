@@ -5,24 +5,62 @@
         "sr_ticket": 999559,
         "ssr_ticket": 999489,
         "sss_ticket": 999514,
-        "lastRumorDate": "2026-11-26",
+        "lastRumorDate": "2026-11-27",
         "forgeBuff": {
-            "remainingBattles": 0,
+            "remainingBattles": 2,
             "bonus": {
-                "hp": 30,
-                "atk": 5,
-                "def": 5
+                "hp": 100,
+                "atk": 20,
+                "def": 20
             }
         },
         "weapon": 999927,
-        "battleRank": "Dragon",
+        "battleRank": "God",
         "totalWins": 4,
         "daysParticipated": 1,
         "lastParticipateDate": "2026-11-26",
-        "dailyAttempts": 3,
-        "lastAttemptDate": "2026-11-26",
+        "dailyAttempts": 0,
+        "lastAttemptDate": "2026-11-27",
         "sr_orb": 99998,
         "ssr_orb": 99999,
         "sss_orb": 99996
+    },
+    "1266642106311774261": {
+        "c_ticket": 0,
+        "r_ticket": 0,
+        "sr_ticket": 0,
+        "ssr_ticket": 0,
+        "sss_ticket": 0,
+        "lastRumorDate": "2026-11-27",
+        "forgeBuff": {
+            "remainingBattles": 3,
+            "bonus": {
+                "hp": 100,
+                "atk": 20,
+                "def": 20
+            }
+        }
+    },
+    "997893033393672202": {
+        "c_ticket": 0,
+        "r_ticket": 0,
+        "sr_ticket": 0,
+        "ssr_ticket": 0,
+        "sss_ticket": 0,
+        "lastRumorDate": "2026-11-27",
+        "forgeBuff": {
+            "remainingBattles": 3,
+            "bonus": {
+                "hp": 100,
+                "atk": 20,
+                "def": 20
+            }
+        },
+        "battleRank": "Wolf",
+        "totalWins": 0,
+        "daysParticipated": 0,
+        "lastParticipateDate": "",
+        "dailyAttempts": 0,
+        "lastAttemptDate": "2026-11-27"
     }
 }

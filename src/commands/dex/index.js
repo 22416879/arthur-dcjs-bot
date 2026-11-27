@@ -214,7 +214,7 @@ function escapeRegex(str) {
 
 module.exports = {
     command: new SlashCommandBuilder()
-        .setName("dex")
+        .setName("圖鑑")
         .setDescription("搜尋角色圖鑑（支援角色名稱、作品或 6 位數圖鑑代碼）")
         .addStringOption(option =>
             option.setName("query")

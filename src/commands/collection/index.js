@@ -6,7 +6,7 @@ const rarityMap = { 1: 'C', 2: 'R', 3: 'SR', 4: 'SSR', 5: 'SSS',6:'UR' };
 
 module.exports = {
     command: new SlashCommandBuilder()
-        .setName('collection')
+        .setName('收藏')
         .setDescription('查看收藏的卡牌（支援分頁功能）'),
 
     async action(interaction) {

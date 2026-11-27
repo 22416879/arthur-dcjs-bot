@@ -53,8 +53,8 @@ function createCardCodeModal(customId, title) {
 }
 
 export const command = new SlashCommandBuilder()
-  .setName('guild')
-  .setDescription('前往卡梅洛冒險者公會');
+  .setName('冒險家公會')
+  .setDescription('前往卡梅洛冒險家公會');
 
 export const action = async (interaction) => {
   const userId = interaction.user.id;
@@ -119,8 +119,9 @@ const lordName = interaction.member?.displayName || interaction.user.globalName 
   const getGuildMainMenu = () => {
     const embed = new EmbedBuilder()
       .setColor(0xf1c40f)
-      .setTitle('🏰 卡梅洛冒險者公會')
-      .setDescription('歡迎您來到卡梅洛冒險者公會，請問今日辦理事項為：');
+      .setTitle('🏰 卡梅洛冒險家公會')
+      .setDescription('歡迎您來到卡梅洛冒險家公會，我是接待人員愛爾莎，請問您今日辦理事項為：')
+       .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1795774586/%E5%86%92%E9%9A%AA%E5%AE%B6%E5%85%AC%E6%9C%83.jpg');
 
     const row = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
@@ -350,7 +351,7 @@ return modalSubmit.editReply({ embeds: Array.of(confirmEmbed), components: Array
     // 進入地下城開戰
     if (i.customId === 'dungeon_enter') {
       const rankKey = latestInv.battleRank || 'Wolf';
-      monster = spawnMonster(rankKey);
+      monster = await spawnMonster(rankKey);
 
       // 複製這場戰鬥專用的卡片數值（避免鐵匠鋪 Buff 變成永久）
       battleCardStats = { ...currentCard.battleData };
