@@ -154,6 +154,7 @@ const lordName = interaction.member?.displayName || interaction.user.globalName 
 
   let currentCard = null;
   let battleCardStats = null;
+  let battleState = { bondTriggered: false };
   let monster = null;
   let playerCurrentHp = 0;
   let turnCount = 0;
@@ -354,7 +355,12 @@ return modalSubmit.editReply({ embeds: Array.of(confirmEmbed), components: Array
       monster = await spawnMonster(rankKey);
 
       // 複製這場戰鬥專用的卡片數值（避免鐵匠鋪 Buff 變成永久）
-      battleCardStats = { ...currentCard.battleData };
+      battleCardStats = { 
+  ...currentCard.battleData,
+  favorLevel: currentCard.favorLevel || 1 
+};
+battleState = { bondTriggered: false };
+
       let buffNotice = '';
 
       // 檢查是否有鐵匠鋪小道消息祝福
@@ -387,7 +393,7 @@ return modalSubmit.editReply({ embeds: Array.of(confirmEmbed), components: Array
 
     // 點擊【攻擊】執行一回合
     if (i.customId === 'battle_attack') {
-      const pTurn = executePlayerTurn(lordName, battleCardStats, monster);
+      const pTurn = executePlayerTurn(lordName, battleCardStats, monster, battleState);
       monster.hp = Math.max(0, monster.hp - pTurn.damage);
       battleLogs.push(`**【第 ${turnCount} 回合】**`);
       battleLogs.push(pTurn.log);

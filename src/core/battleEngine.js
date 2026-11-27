@@ -1,5 +1,7 @@
 // src/core/battleEngine.js
 import mongoose from 'mongoose'; // 🔥 1. 新增：引入 mongoose
+import { getFavorabilityInfo } from './favorabilityConfig.js';
+
 
 // 🔥 2. 新增：連接資料庫裡的 monster_cards 集合
 const monsterCardSchema = new mongoose.Schema({
@@ -100,9 +102,26 @@ export async function spawnMonster(rank) {
 }
 
 // 玩家單回合攻擊計算
-export function executePlayerTurn(lordName, cardStats, monster) {
-  const baseDamage = cardStats.atk * (100 / (100 + monster.def));
+// 玩家單回合攻擊計算
+export function executePlayerTurn(lordName, cardStats, monster, battleState = { bondTriggered: false }) {
   const variance = 0.9 + Math.random() * 0.2;
+
+  // 💖 1. 優先判定：羈絆必殺技（每場限觸發 1 次、無視防禦、必定暴擊 1.5 倍）
+  const favorLevel = cardStats.favorLevel || 1;
+  const { name: favorTitle, bondChance } = getFavorabilityInfo(favorLevel);
+
+  if (!battleState.bondTriggered && Math.random() < bondChance) {
+    battleState.bondTriggered = true; // 鎖定本場戰鬥，不會再觸發第二次
+    const bondDmg = Math.max(1, Math.round(cardStats.atk * 1.5 * variance));
+
+    return {
+      damage: bondDmg,
+      log: `💖 咚！咚！咚！是羈絆共鳴！領主 **${lordName}** 與夥伴竟使出了**羈絆必殺技EXCALIBUR PLOSION ！ **，無視防禦並觸發暴擊，轟出了 **${bondDmg}** 點爆炸傷害！`
+    };
+  }
+
+  // --- 以下為原本的普通攻擊與幸運必殺邏輯 ---
+  const baseDamage = cardStats.atk * (100 / (100 + monster.def));
 
   // 15% 機率觸發幸運必殺技
   if (Math.random() < 0.15) {
@@ -130,7 +149,6 @@ export function executePlayerTurn(lordName, cardStats, monster) {
     log: `⚔️ 領主 **${lordName}** 攻擊了 ${monster.name}，造成 **${dmg}** 點傷害。`
   };
 }
-
 // 怪獸單回合反擊計算
 export function executeMonsterTurn(lordName, cardStats, monster) {
   const baseDamage = monster.atk * (100 / (100 + cardStats.def));
