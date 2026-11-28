@@ -11,13 +11,8 @@ import {
 } from 'discord.js';
 import Card from '../../database/Card.js';
 import { inventoryDB } from '../../database/inventoryDB.js';
-import {
-  spawnMonster,
-  executePlayerTurn,
-  executeMonsterTurn,
-  createHpBar,
-  generateCardTalent
-} from '../../core/battleEngine.js';
+import { spawnMonster, executePlayerTurn, executeMonsterTurn, createHpBar, getActiveCombatPet } from '../../core/battleEngine.js';
+
 
 const RANK_LABEL = {
   Wolf: '狼級',
@@ -154,8 +149,15 @@ const lordName = interaction.member?.displayName || interaction.user.globalName 
 
   let currentCard = null;
   let battleCardStats = null;
-  let battleState = { bondTriggered: false };
+  let battleState = {
+  bondTriggered: false,
+  petSneakTriggered: false,
+  petShieldTriggered: false,
+  activePet: getActiveCombatPet(userId)
+};
+
   let monster = null;
+
   let playerCurrentHp = 0;
   let turnCount = 0;
   let battleLogs = Array.of();
@@ -359,7 +361,13 @@ return modalSubmit.editReply({ embeds: Array.of(confirmEmbed), components: Array
   ...currentCard.battleData,
   favorLevel: currentCard.favorLevel || 1 
 };
-battleState = { bondTriggered: false };
+battleState = {
+  bondTriggered: false,
+  petSneakTriggered: false,
+  petShieldTriggered: false,
+  activePet: getActiveCombatPet(userId)
+};
+monster.activePet = battleState.activePet;
 
       let buffNotice = '';
 
@@ -418,7 +426,8 @@ battleState = { bondTriggered: false };
       }
 
       // --- 怪獸反擊 ---
-      const mTurn = executeMonsterTurn(lordName, battleCardStats, monster);
+      const mTurn = executeMonsterTurn(lordName, battleCardStats, monster, battleState, playerCurrentHp);
+
       playerCurrentHp = Math.max(0, playerCurrentHp - mTurn.damage);
       battleLogs.push(mTurn.log);
 
@@ -530,6 +539,7 @@ function buildCardStatusView(card, weaponCount, notice = '') {
       { name: '🛡️ 防禦力 (DEF)', value: `**${bData.def}**`, inline: true }
     );
 
+
   const disableEnhance = weaponCount <= 0 || remainingEnhance <= 0;
 
     const enhanceRow = new ActionRowBuilder().addComponents(
@@ -561,12 +571,22 @@ function buildBattleEmbed(lordName, card, stats, playerHp, monster, turn, logs, 
   const cardTitle = card.name || card.characterName || '未知角色';
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle(`🔥 ${monster.rank}地下城討伐戰 — 第 ${turn} 回合`)
+    .setTitle(`⚔️ ${monster.rank}地下城討伐戰 - 第 ${turn} 回合`)
     .addFields(
       { name: `👹 ${monster.name}`, value: createHpBar(monster.hp, monster.maxHp), inline: false },
-      { name: `🛡️ 領主 ${lordName} (${cardTitle})`, value: createHpBar(playerHp, stats.hp), inline: false },
-      { name: '📜 戰鬥紀錄', value: logs.slice(-6).join('\n') }
+      { name: `🛡️ 領主 ${lordName} (${cardTitle})`, value: createHpBar(playerHp, stats.hp), inline: false }
     );
+
+  // 🔥 新增：若有攜帶助戰魔寵，自動顯示在戰鬥面板上
+  if (monster.activePet) {
+    embed.addFields({
+      name: '🐾 隨行助戰魔寵',
+      value: `**${monster.activePet.name}**（${monster.activePet.rarity}）`,
+      inline: false
+    });
+  }
+
+  embed.addFields({ name: '📜 戰鬥實況', value: logs.slice(-6).join('\n') });
 
   if (monster.image) {
     embed.setImage(monster.image);
@@ -574,3 +594,4 @@ function buildBattleEmbed(lordName, card, stats, playerHp, monster, turn, logs, 
 
   return embed;
 }
+

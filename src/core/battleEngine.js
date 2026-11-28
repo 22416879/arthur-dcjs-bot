@@ -1,6 +1,15 @@
 // src/core/battleEngine.js
 import mongoose from 'mongoose'; // 🔥 1. 新增：引入 mongoose
 import { getFavorabilityInfo } from './favorabilityConfig.js';
+import { territoryDB } from '../database/territoryDB.js';
+
+// 🔥 新增：取得玩家目前在 /魔寵農場 設定的地下城助戰魔寵
+export function getActiveCombatPet(userId) {
+  const tData = territoryDB.get(userId);
+  if (!tData.activeCombatPetId) return null;
+  return tData.pets.find(p => p.id === tData.activeCombatPetId) || null;
+}
+
 
 
 // 🔥 2. 新增：連接資料庫裡的 monster_cards 集合
@@ -103,64 +112,82 @@ export async function spawnMonster(rank) {
 
 // 玩家單回合攻擊計算
 // 玩家單回合攻擊計算
+// 玩家單回合攻擊計算（整合羈絆必殺 + SSS 魔寵偷襲）
 export function executePlayerTurn(lordName, cardStats, monster, battleState = { bondTriggered: false }) {
   const variance = 0.9 + Math.random() * 0.2;
+  let totalDmg = 0;
+  let turnLog = '';
 
   // 💖 1. 優先判定：羈絆必殺技（每場限觸發 1 次、無視防禦、必定暴擊 1.5 倍）
   const favorLevel = cardStats.favorLevel || 1;
-  const { name: favorTitle, bondChance } = getFavorabilityInfo(favorLevel);
+  const { bondChance } = getFavorabilityInfo(favorLevel);
 
   if (!battleState.bondTriggered && Math.random() < bondChance) {
-    battleState.bondTriggered = true; // 鎖定本場戰鬥，不會再觸發第二次
-    const bondDmg = Math.max(1, Math.round(cardStats.atk * 1.5 * variance));
+    battleState.bondTriggered = true;
+    totalDmg = Math.max(1, Math.round(cardStats.atk * 1.5 * variance));
+    turnLog = `💖 咚！咚！咚！是羈絆共鳴！領主 **${lordName}** 與夥伴竟使出了**羈絆必殺技 EXCALIBUR PLOSION！**，無視防禦並觸發暴擊，轟出了 **${totalDmg}** 點爆炸傷害！`;
+  } else {
+    // --- 普通攻擊、幸運必殺與暴擊邏輯 ---
+    const baseDamage = cardStats.atk * (100 / (100 + monster.def));
 
-    return {
-      damage: bondDmg,
-      log: `💖 咚！咚！咚！是羈絆共鳴！領主 **${lordName}** 與夥伴竟使出了**羈絆必殺技EXCALIBUR PLOSION ！ **，無視防禦並觸發暴擊，轟出了 **${bondDmg}** 點爆炸傷害！`
-    };
+    if (Math.random() < 0.15) {
+      const skill = ULTIMATE_SKILLS[Math.floor(Math.random() * ULTIMATE_SKILLS.length)];
+      totalDmg = Math.max(1, Math.round(baseDamage * skill.multiplier * variance));
+      turnLog = `✨ 領主 **${lordName}** 幸運觸發必殺技【**${skill.name}**】！${skill.desc}，造成 **${totalDmg}** 點傷害！`;
+    } else {
+      const isCrit = Math.random() < 0.20;
+      totalDmg = Math.max(1, Math.round(baseDamage * (isCrit ? 1.5 : 1.0) * variance));
+      turnLog = isCrit
+        ? `💥 領主 **${lordName}** 攻擊了 ${monster.name}，**觸發暴擊**，給予 **${totalDmg}** 點傷害！`
+        : `⚔️ 領主 **${lordName}** 攻擊了 ${monster.name}，造成 **${totalDmg}** 點傷害。`;
+    }
   }
 
-  // --- 以下為原本的普通攻擊與幸運必殺邏輯 ---
-  const baseDamage = cardStats.atk * (100 / (100 + monster.def));
-
-  // 15% 機率觸發幸運必殺技
-  if (Math.random() < 0.15) {
-    const skill = ULTIMATE_SKILLS[Math.floor(Math.random() * ULTIMATE_SKILLS.length)];
-    const dmg = Math.max(1, Math.round(baseDamage * skill.multiplier * variance));
-    return {
-      damage: dmg,
-      log: `✨ 領主 **${lordName}** 幸運觸發必殺技【**${skill.name}**】！${skill.desc}，造成 **${dmg}** 點傷害！`
-    };
-  }
-
-  // 20% 機率觸發普通暴擊
-  const isCrit = Math.random() < 0.20;
-  const dmg = Math.max(1, Math.round(baseDamage * (isCrit ? 1.5 : 1.0) * variance));
-
-  if (isCrit) {
-    return {
-      damage: dmg,
-      log: `💥 領主 **${lordName}** 攻擊了 ${monster.name}，**觸發暴擊**，給予 **${dmg}** 點傷害！`
-    };
+  // 🐾 2. SSS 魔寵助戰：25% 機率發動「偷襲」造成額外少量傷害（每場限 1 次）
+  const pet = battleState.activePet;
+  if (pet && pet.rarity === 'SSS' && !battleState.petSneakTriggered && Math.random() < 0.25) {
+    battleState.petSneakTriggered = true;
+    const sneakDmg = Math.floor(Math.random() * 51) + 100; // 造成 100 ~ 150 點偷襲傷害
+    totalDmg += sneakDmg;
+    turnLog += `\n🐾 隨行魔寵 **${pet.name}** 趁隙發動【**偷襲**】，額外攻擊對手造成 **${sneakDmg}** 點傷害！`;
   }
 
   return {
-    damage: dmg,
-    log: `⚔️ 領主 **${lordName}** 攻擊了 ${monster.name}，造成 **${dmg}** 點傷害。`
+    damage: totalDmg,
+    log: turnLog
   };
 }
+
 // 怪獸單回合反擊計算
-export function executeMonsterTurn(lordName, cardStats, monster) {
+// 怪獸單回合反擊計算（整合神祕戰鬥型 SSS 抵擋致命傷）
+export function executeMonsterTurn(lordName, cardStats, monster, battleState = {}, playerCurrentHp = null) {
   const baseDamage = monster.atk * (100 / (100 + cardStats.def));
   const variance = 0.9 + Math.random() * 0.2;
   const isCrit = Math.random() < 0.10;
-  const dmg = Math.max(1, Math.round(baseDamage * (isCrit ? 1.4 : 1.0) * variance));
+  let dmg = Math.max(1, Math.round(baseDamage * (isCrit ? 1.4 : 1.0) * variance));
+
+  // 🛡️ 神祕稀有 SSS 魔寵（戰鬥型）：戰鬥中替主人抵擋 1 次致命傷害（HP 保留 1 點不歸零）
+  const pet = battleState.activePet;
+  if (
+    playerCurrentHp !== null &&
+    playerCurrentHp - dmg <= 0 &&
+    pet?.petType === 'mystic_combat' &&
+    !battleState.petShieldTriggered
+  ) {
+    battleState.petShieldTriggered = true;
+    dmg = Math.max(0, playerCurrentHp - 1); // 精準控制扣血後剩餘 1 點 HP
+    return {
+      damage: dmg,
+      log: `👹 **${monster.name}** 發動致命猛擊！千鈞一髮之際，**${pet.name}** 展開神聖結界替領主 **${lordName}** 擋下了致命傷害（HP 保留 **1** 點）！`
+    };
+  }
 
   return {
     damage: dmg,
     log: `👹 **${monster.name}** 反擊${isCrit ? '（痛擊！）' : ''}，領主 **${lordName}** 防禦後扣血 **${dmg}** 點。`
   };
 }
+
 
 // 文字血條產生器
 export function createHpBar(current, max, length = 10) {

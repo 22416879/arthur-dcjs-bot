@@ -4,10 +4,10 @@
         "r_ticket": 999719,
         "sr_ticket": 999559,
         "ssr_ticket": 999489,
-        "sss_ticket": 999514,
-        "lastRumorDate": "2026-11-27",
+        "sss_ticket": 999517,
+        "lastRumorDate": "2026-11-28",
         "forgeBuff": {
-            "remainingBattles": 0,
+            "remainingBattles": 1,
             "bonus": {
                 "hp": 100,
                 "atk": 20,
@@ -16,14 +16,14 @@
         },
         "weapon": 999927,
         "battleRank": "God",
-        "totalWins": 6,
-        "daysParticipated": 2,
-        "lastParticipateDate": "2026-11-27",
-        "dailyAttempts": 1,
-        "lastAttemptDate": "2026-11-27",
+        "totalWins": 7,
+        "daysParticipated": 3,
+        "lastParticipateDate": "2026-11-28",
+        "dailyAttempts": 0,
+        "lastAttemptDate": "2026-11-28",
         "sr_orb": 99998,
         "ssr_orb": 99999,
-        "sss_orb": 99998
+        "sss_orb": 100000
     },
     "1266642106311774261": {
         "c_ticket": 0,

@@ -1,0 +1,81 @@
+{
+    "1271276618257666143": {
+        "gold": 1014399,
+        "sssOrb": 0,
+        "level": 5,
+        "exp": 75,
+        "security": 145,
+        "shopLevel": 2,
+        "rooms": {
+            "outerGuest": [],
+            "outerElegant": [],
+            "manorGuest": [],
+            "manorElegant": [],
+            "queenChamber": [
+                "wxa9fk"
+            ]
+        },
+        "signInStreak": 1,
+        "lastSignInDate": "2026/11/28",
+        "dailyInteractCount": 10,
+        "dailyVisitCount": 6,
+        "lastDailyReset": "2026/11/28",
+        "affection": {
+            "wxa9fk": {
+                "level": 5,
+                "exp": 0,
+                "visitDays": 0,
+                "leveledUp": false,
+                "lastInteractDate": "2026/11/28",
+                "lastVisitDate": "2026/11/28"
+            },
+            "vdn29e": {
+                "level": 1,
+                "exp": 10,
+                "visitDays": 0,
+                "leveledUp": false,
+                "lastInteractDate": "2026/11/28"
+            }
+        },
+        "farmLevel": 5,
+        "eggs": [],
+        "pets": [
+            {
+                "id": "PET-88801",
+                "name": "✨神聖守護麒麟（神祕戰鬥型）",
+                "rarity": "SSS",
+                "petType": "mystic_combat",
+                "dailyHunts": 3,
+                "lastHuntDate": "2026/11/28",
+                "lastProdDate": ""
+            },
+            {
+                "id": "PET-88802",
+                "name": "✨黃金聚寶神龍（神祕生產型）",
+                "rarity": "SSS",
+                "petType": "mystic_prod",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "2026/11/28"
+            },
+            {
+                "id": "PET-60203",
+                "name": "深淵魔龍",
+                "rarity": "SSS",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": ""
+            }
+        ],
+        "patrol": null,
+        "shopWork": null,
+        "lastSpecialDate": "2026/11/28",
+        "dailyHuntPetIds": [
+            "PET-45059",
+            "PET-88801"
+        ],
+        "lastHuntReset": "2026/11/28",
+        "activeCombatPetId": "PET-88801"
+    }
+}
