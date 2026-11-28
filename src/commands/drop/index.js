@@ -308,7 +308,11 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
         const rarityKey = String(targetCard.rarityCode || '').toUpperCase().trim();
         const extraText = bonusMessages[rarityKey] || '';
 
-        await interaction.followUp({ content: `🎉 恭喜 <@${clickerId}> 成功搶到了 **${realCharacterName}** (\`${targetCard.rarityCode}\` / NO.${String(targetCard.cardNumber).padStart(5, '0')})！${extraText}` });
+        // 將原本的 ${targetCard.rarityCode} 替換為 ${newOwnedCard.code}
+await interaction.followUp({ 
+  content: `🎉 恭喜 <@${clickerId}> 成功搶到了 **${realCharacterName}** (\`${targetCard.rarity} / ${newOwnedCard.code}\`)！ ${extraText}` 
+});
+
 
         
         if (claimStatus.every(status => status === true)) collector.stop();
