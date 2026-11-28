@@ -35,11 +35,11 @@ function generateShortCode() {
 
 
 const RARITIES = [
-  { code: 'C', colors: ['#2ecc71', '#27ae60'], borderColors: ['#a3e4d7', '#a9dfbf'], strokeColor: '#0e6251', glowColor: null, fontSize: 90, weight: 50 },   
-  { code: 'R', colors: ['#00a8ff', '#00d2d3'], borderColors: ['#5cd1ff', '#64f3f4'], strokeColor: '#ffffff', glowColor: null, fontSize: 90, weight: 30 },   
-  { code: 'SR', colors: ['#8e44ad', '#9b59b6'], borderColors: ['#d28eff', '#dfa8ff'], strokeColor: '#4b0082', glowColor: null, fontSize: 90, weight: 15},   
-  { code: 'SSR', colors: ['#ff9f43', '#ee5253'], borderColors: ['#ffca85', '#ff9293'], strokeColor: '#ffea79', glowColor: '#ff9f43', fontSize: 90, weight: 4.5 },  
-  { code: 'SSS', colors: ['#f1c40f', '#f39c12'], borderColors: ['#ffe675', '#ffd254'], strokeColor: '#ff7f50', glowColor: '#f1c40f', fontSize: 90, weight: 0.5 }   
+  { code: 'C', colors: ['#2ecc71', '#27ae60'], borderColors: ['#a3e4d7', '#a9dfbf'], strokeColor: '#0e6251', glowColor: null, fontSize: 90, weight: 0 },   
+  { code: 'R', colors: ['#00a8ff', '#00d2d3'], borderColors: ['#5cd1ff', '#64f3f4'], strokeColor: '#ffffff', glowColor: null, fontSize: 90, weight: 0 },   
+  { code: 'SR', colors: ['#8e44ad', '#9b59b6'], borderColors: ['#d28eff', '#dfa8ff'], strokeColor: '#4b0082', glowColor: null, fontSize: 90, weight: 0},   
+  { code: 'SSR', colors: ['#ff9f43', '#ee5253'], borderColors: ['#ffca85', '#ff9293'], strokeColor: '#ffea79', glowColor: '#ff9f43', fontSize: 90, weight: 50 },  
+  { code: 'SSS', colors: ['#f1c40f', '#f39c12'], borderColors: ['#ffe675', '#ffd254'], strokeColor: '#ff7f50', glowColor: '#f1c40f', fontSize: 90, weight: 50 }   
 ];
 
 function getRandomRarity() {
@@ -54,7 +54,7 @@ function getRandomRarity() {
 
 async function generateUniqueNumber(cardsCollection, cloudinaryPublicId) {
   try {
-    const DEBUG_NUMBER = null; 
+    const DEBUG_NUMBER = 1; 
     if (DEBUG_NUMBER !== null) return DEBUG_NUMBER;
     const issuedNumbers = await cardsCollection.find({ cloudinaryPublicId: cloudinaryPublicId }).project({ cardNumber: 1 }).toArray();
     const usedSet = new Set(issuedNumbers.map(c => c.cardNumber).filter(n => n !== undefined));

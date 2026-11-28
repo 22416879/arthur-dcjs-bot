@@ -183,7 +183,7 @@ const lordName = interaction.member?.displayName || interaction.user.globalName 
         .setColor(0x3498db)
         .setTitle(`📜 領主 ${lordName} 的戰鬥檔案`)
         .addFields(
-          { name: '當前災害等級', value: `**${RANK_LABEL[latestInv.battleRank || 'Wolf']}**`, inline: true },
+          { name: '當前冒險等級', value: `**${RANK_LABEL[latestInv.battleRank || 'Wolf']}**`, inline: true },
           { name: '累計勝場', value: `${latestInv.totalWins || 0} 場`, inline: true },
           { name: '本期地下城出戰', value: `${latestInv.daysParticipated || 0} / 7 日`, inline: true }
         );
