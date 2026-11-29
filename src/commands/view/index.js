@@ -1,11 +1,22 @@
 const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder, ActionRowBuilder, StringSelectMenuBuilder, ComponentType } = require('discord.js');
 const { createCanvas, loadImage } = require('canvas');
+const { parseGIF, decompressFrames } = require('gifuct-js');
+const GIFEncoder = require('gif-encoder-2');
 const { Card } = require('../../database/Card.js');
 const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 
+// ✨ 裝飾特效庫（未來商店上架新特效直接往這裡加）
+const DECORATIONS = {
+    sparkle: 'https://res.cloudinary.com/npx1vymm/image/upload/v1795968884/%E6%98%9F%E5%A1%B5.gif'
+};
+
+// 🧪 單卡測試開關：填入想測試的 6 位數短代碼（測試完畢改為 '' 空字串即可）
+const TEST_CARD_CODE = 'ernvbf';
+
 const FONT_STYLE = '"Source Han Serif TW", serif'; 
+
 
 const RARITIES = [
     { code: 'C', colors: ['#2ecc71', '#27ae60'], borderColors: ['#a3e4d7', '#a9dfbf'], strokeColor: '#0e6251', glowColor: null, fontSize: 90 },   
@@ -175,11 +186,74 @@ textGradient.addColorStop(1, rarity.colors.at(1));
     ctx.fillText(rarity.code, startX + cardWidth - 35, startY + cardHeight - 25);
     ctx.restore();
 
-    const buffer = canvas.toBuffer('image/png');
-    const attachment = new AttachmentBuilder(buffer, { name: 'view_card.png' });
+    // 🔍 判斷這張卡是否符合「測試短代碼」或「已裝備裝飾」
+    const cardCode = String(targetCard.code || targetCard.shortCode || '').trim().toLowerCase();
+    const activeDecoKey = (TEST_CARD_CODE && cardCode === TEST_CARD_CODE.trim().toLowerCase())
+        ? 'sparkle'
+        : targetCard.decoration;
+    const decoUrl = DECORATIONS[activeDecoKey];
+
+    let attachment;
+    let imageAttachmentName = 'view_card.png';
+
+    if (decoUrl && decoUrl.startsWith('http')) {
+        try {
+            // 1. 將畫好的靜態卡片轉為底圖
+            const staticCardImg = await loadImage(canvas.toBuffer('image/png'));
+
+            // 2. 下載並解析雲端透明 GIF
+            const gifRes = await fetch(decoUrl);
+            const gifBuffer = await gifRes.arrayBuffer();
+            const gif = parseGIF(gifBuffer);
+            const frames = decompressFrames(gif, true);
+
+            // 3. 初始化 GIF 編碼器 (380x600)
+            const encoder = new GIFEncoder(380, 600);
+            encoder.start();
+            encoder.setRepeat(0);   // 無限循環
+            encoder.setDelay(100);  // 100ms = 10 FPS
+            encoder.setQuality(15); // 兼顧速度與低記憶體
+
+            // 臨時畫布用來存放每一幀透明星塵 (380x560)
+            const frameCanvas = createCanvas(cardWidth, cardHeight);
+            const frameCtx = frameCanvas.getContext('2d');
+
+            for (const frame of frames) {
+                frameCtx.clearRect(0, 0, cardWidth, cardHeight);
+                const imgData = frameCtx.createImageData(frame.dims.width, frame.dims.height);
+                imgData.data.set(frame.patch);
+                frameCtx.putImageData(imgData, frame.dims.left, frame.dims.top);
+
+                // 清空主畫布並畫上靜態卡片
+                ctx.clearRect(0, 0, 380, 600);
+                ctx.drawImage(staticCardImg, 0, 0);
+
+                // 加上圓角裁切遮罩，確保星塵特效不會超出卡片圓角邊框
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(startX, startY, cardWidth, cardHeight, borderRadius);
+                ctx.clip();
+                ctx.drawImage(frameCanvas, startX, startY);
+                ctx.restore();
+
+                encoder.addFrame(ctx);
+            }
+
+            encoder.finish();
+            const gifOutBuffer = encoder.out.getData();
+            imageAttachmentName = 'view_card.gif';
+            attachment = new AttachmentBuilder(gifOutBuffer, { name: imageAttachmentName });
+        } catch (err) {
+            console.error('動態裝飾合成失敗，自動降級為靜態圖:', err);
+            attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
+        }
+    } else {
+        // 一般未裝備裝飾的卡片，維持超省資源的靜態 PNG 輸出
+        attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
+    }
 
     const cardEmbed = new EmbedBuilder()
-        .setImage('attachment://view_card.png')
+        .setImage(`attachment://${imageAttachmentName}`)
         .setColor(rarityCode === 'UR' ? '#ff003c' : '#2b2d31');
 
     if (isFromSelect) {
@@ -190,6 +264,7 @@ textGradient.addColorStop(1, rarity.colors.at(1));
         return await interaction.editReply({ content: ' ', embeds: [cardEmbed], files: [attachment] });
     }
 }
+
 module.exports = {
     command: new SlashCommandBuilder()
         .setName("查看卡牌")
