@@ -87,7 +87,8 @@ client.on('messageCreate', async (message) => {
 
         // 建立 100% 完美相容的偽裝 Interaction 物件
         const mockInteraction = {
-            id: paramId, // 🎯 關鍵：完美將分離出來的 "#00000" 參數帶入指令中！
+                        id: paramId || String(message.id), // 🎯 有帶參數就傳參數，沒帶參數就用訊息 ID 防撞
+
             messageId: String(message.id), 
             user: message.author,
             author: message.author,         // 👈 補上這行，確保相容訊息格式的 .author
@@ -99,6 +100,20 @@ client.on('messageCreate', async (message) => {
             deferred: false,
             replied: false,
             targetUser: message.mentions.users.first() || null, // 👈 補上這行
+                        targetUser: message.mentions.users.first() || null,
+            // 🔥 新增：讓快捷指令（如 ac 等級 / ac 編號 / ac 天賦）也能讀取排序參數
+            options: {
+                getString: (optName) => {
+                    if (optName === '排序' && paramId) {
+                        const kw = paramId.trim().toLowerCase();
+                        if (kw === '等級' || kw === 'rarity') return 'rarity';
+                        if (kw === '編號' || kw === 'number') return 'number';
+                        if (kw === '天賦' || kw === 'talent') return 'talent';
+                    }
+                    return null;
+                }
+            },
+
             deferReply: async (options) => {
                 mockInteraction.deferred = true;
                 mockInteraction.mainMsg = await message.channel.send('⏳ 正在載入中，請稍候...');
