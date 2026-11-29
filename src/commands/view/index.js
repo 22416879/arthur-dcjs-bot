@@ -196,7 +196,7 @@ textGradient.addColorStop(1, rarity.colors.at(1));
     let attachment;
     let imageAttachmentName = 'view_card.png';
 
-    if (decoUrl && decoUrl.startsWith('http')) {
+        if (decoUrl && decoUrl.startsWith('http')) {
         try {
             // 1. 將畫好的靜態卡片轉為底圖
             const staticCardImg = await loadImage(canvas.toBuffer('image/png'));
@@ -212,31 +212,44 @@ textGradient.addColorStop(1, rarity.colors.at(1));
             encoder.start();
             encoder.setRepeat(0);   // 無限循環
             encoder.setDelay(100);  // 100ms = 10 FPS
-            encoder.setQuality(15); // 兼顧速度與低記憶體
+            encoder.setQuality(10); // 調高畫質減少色塊（預設 10，依然很省資源）
 
-            // 臨時畫布用來存放每一幀透明星塵 (380x560)
+            // 準備兩個臨時畫布：frameCanvas 負責保留連續畫面，patchCanvas 負責繪製局部變動
             const frameCanvas = createCanvas(cardWidth, cardHeight);
             const frameCtx = frameCanvas.getContext('2d');
+            const patchCanvas = createCanvas(cardWidth, cardHeight);
+            const patchCtx = patchCanvas.getContext('2d');
 
             for (const frame of frames) {
-                frameCtx.clearRect(0, 0, cardWidth, cardHeight);
-                const imgData = frameCtx.createImageData(frame.dims.width, frame.dims.height);
+                // A. 把當前幀的局部變動像素放入 patchCanvas
+                patchCanvas.width = frame.dims.width;
+                patchCanvas.height = frame.dims.height;
+                const imgData = patchCtx.createImageData(frame.dims.width, frame.dims.height);
                 imgData.data.set(frame.patch);
-                frameCtx.putImageData(imgData, frame.dims.left, frame.dims.top);
+                patchCtx.putImageData(imgData, 0, 0);
 
-                // 清空主畫布並畫上靜態卡片
+                // B. 疊加到累積畫布上（保留上一幀未變動的光點，徹底消除馬賽克閃爍）
+                frameCtx.drawImage(patchCanvas, frame.dims.left, frame.dims.top);
+
+                // C. 回到主畫布畫靜態卡片
                 ctx.clearRect(0, 0, 380, 600);
                 ctx.drawImage(staticCardImg, 0, 0);
 
-                // 加上圓角裁切遮罩，確保星塵特效不會超出卡片圓角邊框
+                // D. 加上圓角遮罩 + 濾色模式（消除光斑邊緣的灰黑雜點，讓光效變柔和）
                 ctx.save();
                 ctx.beginPath();
                 ctx.roundRect(startX, startY, cardWidth, cardHeight, borderRadius);
                 ctx.clip();
+                ctx.globalCompositeOperation = 'screen'; 
                 ctx.drawImage(frameCanvas, startX, startY);
                 ctx.restore();
 
                 encoder.addFrame(ctx);
+
+                // E. 依照 GIF 幀處置規範，只有標記為 2 時才清除該區域
+                if (frame.disposalType === 2) {
+                    frameCtx.clearRect(frame.dims.left, frame.dims.top, frame.dims.width, frame.dims.height);
+                }
             }
 
             encoder.finish();
@@ -247,6 +260,8 @@ textGradient.addColorStop(1, rarity.colors.at(1));
             console.error('動態裝飾合成失敗，自動降級為靜態圖:', err);
             attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
         }
+    }
+
     } else {
         // 一般未裝備裝飾的卡片，維持超省資源的靜態 PNG 輸出
         attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
