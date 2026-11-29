@@ -54,7 +54,7 @@ function getRandomRarity() {
 
 async function generateUniqueNumber(cardsCollection, cloudinaryPublicId) {
   try {
-    const DEBUG_NUMBER = 1; 
+    const DEBUG_NUMBER = 87123; 
     if (DEBUG_NUMBER !== null) return DEBUG_NUMBER;
     const issuedNumbers = await cardsCollection.find({ cloudinaryPublicId: cloudinaryPublicId }).project({ cardNumber: 1 }).toArray();
     const usedSet = new Set(issuedNumbers.map(c => c.cardNumber).filter(n => n !== undefined));
@@ -300,7 +300,7 @@ const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans_Regular", sans-seri
         await interaction.editReply({ components: [row] });
 
         const bonusMessages = {
-            'R': ' 還不錯喔',
+            'R': ' 不錯喔！',
             'SR': ' 精彩！',
             'SSR': ' 你的運氣真是不賴，太強了！',
             'SSS': ' 天啊！這簡直是奇蹟，你是天選之子吧！！'

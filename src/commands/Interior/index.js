@@ -364,6 +364,13 @@ export const action = async (interaction) => {
                 if (allResidents.includes(inputCode)) {
                     return sub.reply({ content: `🏰 **${card.name || card.characterName}** 目前已入住城堡休養，不可派遣執行崗哨塔巡邏！`, ephemeral: true });
                 }
+                // 🔥 貼在第 367 行這裡：檢查是否正在商店街打工
+                if (curData.shopWork?.cardCode === inputCode) {
+                    return sub.reply({
+                        content: `🏪 **${card.name || card.characterName}** (\`${inputCode}\`) 目前正在卡梅洛商店街打工中，無法分身執行崗哨塔巡邏！`,
+                        ephemeral: true
+                    });
+                }
 
                 const cName = card.name || card.characterName || '未知角色';
                 territoryDB.update(userId, { patrol: { cardCode: inputCode, cardName: cName, finishAt: Date.now() + 7200000 } });
@@ -443,6 +450,13 @@ export const action = async (interaction) => {
                 const allResidents = [...rm.outerGuest, ...rm.outerElegant, ...rm.manorGuest, ...rm.manorElegant, ...rm.queenChamber];
                 if (allResidents.includes(inputCode)) {
                     return sub.reply({ content: `🏰 **${card.name || card.characterName}** 目前已入住城堡休養，不可派遣至商店街打工！`, ephemeral: true });
+                }
+                // 🔥 貼在 shop_dispatch 的 const cName 上方：檢查是否正在崗哨塔巡邏
+                if (curData.patrol?.cardCode === inputCode) {
+                    return sub.reply({
+                        content: `🗼 **${card.name || card.characterName}** (\`${inputCode}\`) 目前正在崗哨塔執行巡邏中，無法前往商店街打工！`,
+                        ephemeral: true
+                    });
                 }
 
                 const cName = card.name || card.characterName || '未知角色';

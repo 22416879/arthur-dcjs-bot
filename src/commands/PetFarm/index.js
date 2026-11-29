@@ -19,7 +19,7 @@ export const command = new SlashCommandBuilder()
 
 export const action = async (interaction) => {
     const userId = interaction.user.id;
-    const IS_TESTING = true; // 🔥 測試開關：true = 蛋可瞬間孵化、尋寶不限次數，正式上線改為 false
+    const IS_TESTING = false; // 🔥 測試開關：true = 蛋可瞬間孵化、尋寶不限次數，正式上線改為 false
 
     const buildFarmView = (notice = '') => {
         const tData = territoryDB.get(userId);
@@ -48,7 +48,7 @@ export const action = async (interaction) => {
 
         const embed = new EmbedBuilder()
             .setColor(0x2ecc71)
-            .setTitle(`🐾 卡梅洛特．魔寵農場 (馴獸 LV.${maxSlots})`)
+            .setTitle(`🐾 卡梅洛．魔寵農場 (馴獸 LV.${maxSlots})`)
             .setDescription(
                 `💰 **領地金幣**：\`${tData.gold.toLocaleString()}\` ｜ 🏡 **農場空位**：\`${tData.pets.length} / ${maxSlots}\` 位\n` +
                 `🧭 **今日已派出尋寶魔寵數**：\`${huntedPetsToday.length} / 3\` 隻（每隻每日限 3 次）` +

@@ -77,7 +77,7 @@ export const action = async (interaction) => {
       const cost = 50;
       if (currentCTickets < cost) {
         return i.update({
-          content: `❌ 德瓦夫搖了搖頭：「老闆，打造一把好武器需要 **${cost} 張 C 級招募券**，你目前只有 **${currentCTickets}** 張啊！」`,
+          content: `❌ 德瓦夫搖了搖頭：「老闆，兌換一把好武器需要 **${cost} 張 C 級招募券**，你目前只有 **${currentCTickets}** 張啊！」`,
           embeds: [],
           components: []
         });
