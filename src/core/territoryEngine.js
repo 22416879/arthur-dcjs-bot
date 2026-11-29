@@ -1,4 +1,5 @@
 // src/core/territoryEngine.js
+import mongoose from 'mongoose';
 
 // 內政等級升級所需分數門檻
 export const LEVEL_UP_EXP = {
@@ -113,26 +114,37 @@ export function addCardAffection(affData, gainedExp) {
 // ==========================================
 // 魔寵農場：孵化池與尋寶獎勵池 (加在 territoryEngine.js 最下方)
 // ==========================================
-export function rollNewPet(eggRarity) {
+export async function rollNewPet(eggRarity) {
+    let petData = null;
+    const id = `PET-${Date.now().toString().slice(-5)}`;
+
     if (eggRarity === 'SSR') {
-        const ssrPool = ['烈焰小猴', '疾風蒼狼', '翠綠樹精', '星光貓頭鷹'];
+        const ssrPool = ['蜥蜴', '麝香龜', '星光貓頭鷹'];
         const name = ssrPool[Math.floor(Math.random() * ssrPool.length)];
-        return { id: `PET-${Date.now().toString().slice(-5)}`, name, rarity: 'SSR', petType: 'normal', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
+        petData = { id, name, rarity: 'SSR', petType: 'normal', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
+    } else {
+        // SSS 魔寵蛋：90% 一般 SSS、10% 神祕稀有 SSS（戰鬥型 5% + 生產型 5%）
+        const roll = Math.random();
+        if (roll < 0.05) {
+            petData = { id, name: '神聖守護麒麟（神祕戰鬥型）', rarity: 'SSS', petType: 'mystic_combat', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
+        } else if (roll < 0.10) {
+            petData = { id, name: '黃金聚寶神龍（神祕生產型）', rarity: 'SSS', petType: 'mystic_prod', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
+        } else {
+            const sssPool = ['神力超級拉姆', '齊天大聖', '九尾天狐'];
+            const name = sssPool[Math.floor(Math.random() * sssPool.length)];
+            petData = { id, name, rarity: 'SSS', petType: 'normal', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
+        }
     }
 
-    // SSS 魔寵蛋：90% 一般 SSS 魔寵、10% 神祕稀有 SSS（戰鬥型 5% + 生產型 5%）
-    const roll = Math.random();
-    const id = `PET-${Date.now().toString().slice(-5)}`;
-    if (roll < 0.05) {
-        return { id, name: '✨神聖守護麒麟（神祕戰鬥型）', rarity: 'SSS', petType: 'mystic_combat', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
-    } else if (roll < 0.10) {
-        return { id, name: '✨黃金聚寶神龍（神祕生產型）', rarity: 'SSS', petType: 'mystic_prod', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
-    } else {
-        const sssPool = ['深淵魔龍', '雷霆獅鷲', '九尾天狐'];
-        const name = sssPool[Math.floor(Math.random() * sssPool.length)];
-        return { id, name, rarity: 'SSS', petType: 'normal', dailyHunts: 0, lastHuntDate: '', lastProdDate: '' };
-    }
+    // 🔥 自動去 MongoDB 的 pet_cards 集合抓對應圖片網址（同時比對完整名稱與去掉括號的純名稱）
+    const cleanName = petData.name.split('（').at(0);
+    const petCardsCol = mongoose.connection.useDb('card_bot_db').collection('pet_cards');
+    const doc = await petCardsCol.findOne({ name: { $in: [petData.name, cleanName] } });
+    petData.imageUrl = doc?.imageUrl || null;
+
+    return petData;
 }
+
 
 // 戰場尋寶獎勵計算（SSR 給 SSR 寶珠、SSS 給 SSS 寶珠）
 // 戰場尋寶獎勵計算（SSS寶珠 5%、SSR寶珠 10%）

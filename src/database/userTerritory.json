@@ -1,6 +1,6 @@
 {
     "1271276618257666143": {
-        "gold": 1014399,
+        "gold": 1019399,
         "sssOrb": 0,
         "level": 5,
         "exp": 75,
@@ -17,9 +17,9 @@
         },
         "signInStreak": 1,
         "lastSignInDate": "2026/11/28",
-        "dailyInteractCount": 10,
-        "dailyVisitCount": 6,
-        "lastDailyReset": "2026/11/28",
+        "dailyInteractCount": 0,
+        "dailyVisitCount": 0,
+        "lastDailyReset": "2026/11/29",
         "affection": {
             "wxa9fk": {
                 "level": 5,
@@ -37,7 +37,7 @@
                 "lastInteractDate": "2026/11/28"
             }
         },
-        "farmLevel": 5,
+        "farmLevel": 8,
         "eggs": [],
         "pets": [
             {
@@ -47,7 +47,8 @@
                 "petType": "mystic_combat",
                 "dailyHunts": 3,
                 "lastHuntDate": "2026/11/28",
-                "lastProdDate": ""
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E7%A5%9E%E8%81%96%E5%AE%88%E8%AD%B7%E9%BA%92%E9%BA%9F.jpg"
             },
             {
                 "id": "PET-88802",
@@ -56,16 +57,68 @@
                 "petType": "mystic_prod",
                 "dailyHunts": 0,
                 "lastHuntDate": "",
-                "lastProdDate": "2026/11/28"
+                "lastProdDate": "2026/11/29",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E9%BB%83%E9%87%91%E8%81%9A%E5%AF%B6%E7%A5%9E%E9%BE%8D.jpg"
             },
             {
-                "id": "PET-60203",
-                "name": "深淵魔龍",
+                "id": "PET-99999",
+                "name": "齊天大聖",
                 "rarity": "SSS",
                 "petType": "normal",
                 "dailyHunts": 0,
                 "lastHuntDate": "",
-                "lastProdDate": ""
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E9%BD%8A%E5%A4%A9%E5%A4%A7%E8%81%96.jpg"
+            },
+            {
+                "id": "PET-00001",
+                "name": "九尾天狐",
+                "rarity": "SSS",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E4%B9%9D%E5%B0%BE%E5%A4%A9%E7%8B%90.jpg"
+            },
+            {
+                "id": "PET-00002",
+                "name": "星光貓頭鷹",
+                "rarity": "SSR",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E6%98%9F%E5%85%89%E8%B2%93%E9%A0%AD%E9%B7%B9.jpg"
+            },
+            {
+                "id": "PET-00003",
+                "name": "蜥蜴",
+                "rarity": "SSR",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E8%9C%A5%E8%9C%B4.jpg"
+            },
+            {
+                "id": "PET-00004",
+                "name": "麝香龜",
+                "rarity": "SSR",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940740/%E9%BA%9D%E9%A6%99%E9%BE%9C.jpg"
+            },
+            {
+                "id": "PET-66666",
+                "name": "神力超級拉姆",
+                "rarity": "SSS",
+                "petType": "normal",
+                "dailyHunts": 0,
+                "lastHuntDate": "",
+                "lastProdDate": "",
+                "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1795940739/%E7%A5%9E%E5%8A%9B%E8%B6%85%E7%B4%9A%E6%8B%89%E5%A7%86.jpg"
             }
         ],
         "patrol": null,

@@ -584,6 +584,9 @@ function buildBattleEmbed(lordName, card, stats, playerHp, monster, turn, logs, 
       value: `**${monster.activePet.name}**（${monster.activePet.rarity}）`,
       inline: false
     });
+     if (monster.activePet.imageUrl) {
+      embed.setThumbnail(monster.activePet.imageUrl);
+    }
   }
 
   embed.addFields({ name: '📜 戰鬥實況', value: logs.slice(-6).join('\n') });
