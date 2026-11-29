@@ -9,11 +9,11 @@ const fs = require('fs');
 
 // ✨ 裝飾特效庫（未來商店上架新特效直接往這裡加）
 const DECORATIONS = {
-    sparkle: 'https://res.cloudinary.com/npx1vymm/image/upload/v1795968884/%E6%98%9F%E5%A1%B5.gif'
+    sparkle: ''
 };
 
 // 🧪 單卡測試開關：填入想測試的 6 位數短代碼（測試完畢改為 '' 空字串即可）
-const TEST_CARD_CODE = 'ernvbf';
+const TEST_CARD_CODE = '';
 
 const FONT_STYLE = '"Source Han Serif TW", serif'; 
 
