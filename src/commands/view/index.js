@@ -260,7 +260,7 @@ textGradient.addColorStop(1, rarity.colors.at(1));
             console.error('動態裝飾合成失敗，自動降級為靜態圖:', err);
             attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
         }
-    }
+    
 
     } else {
         // 一般未裝備裝飾的卡片，維持超省資源的靜態 PNG 輸出
