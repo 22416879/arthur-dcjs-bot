@@ -1,9 +1,9 @@
 {
     "1271276618257666143": {
-        "gold": 1019399,
+        "gold": 15268,
         "sssOrb": 0,
         "level": 5,
-        "exp": 75,
+        "exp": 90,
         "security": 145,
         "shopLevel": 2,
         "rooms": {
@@ -15,11 +15,11 @@
                 "wxa9fk"
             ]
         },
-        "signInStreak": 1,
-        "lastSignInDate": "2026/11/28",
+        "signInStreak": 2,
+        "lastSignInDate": "2026/12/1",
         "dailyInteractCount": 0,
         "dailyVisitCount": 0,
-        "lastDailyReset": "2026/11/29",
+        "lastDailyReset": "2026/12/1",
         "affection": {
             "wxa9fk": {
                 "level": 5,

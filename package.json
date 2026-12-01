@@ -20,6 +20,7 @@
     "gif-encoder-2": "^1.0.5",
     "gifuct-js": "^2.1.2",
     "mongoose": "^9.11.4",
+    "omggif": "^1.0.10",
     "pinia": "^4.1.0",
     "vite-node": "^6.0.0",
     "vue": "^3.5.44"

@@ -3,44 +3,200 @@ const { createCanvas, loadImage } = require('canvas');
 const { parseGIF, decompressFrames } = require('gifuct-js');
 const GIFEncoder = require('gif-encoder-2');
 const { Card } = require('../../database/Card.js');
-const mongoose = require('mongoose');
-const path = require('path');
-const fs = require('fs');
 
-// ✨ 裝飾特效庫（未來商店上架新特效直接往這裡加）
-const DECORATIONS = {
-    sparkle: ''
-};
+// 🖼️ 圖片記憶體快取（限制最多 60 張，避免長期運行佔用過多記憶體）
+const imageCache = new Map();
+async function getCachedImage(url) {
+    if (!imageCache.has(url)) {
+        if (imageCache.size >= 60) {
+            const firstKey = imageCache.keys().next().value;
+            imageCache.delete(firstKey);
+        }
+        const img = await loadImage(url);
+        imageCache.set(url, img);
+    }
+    return imageCache.get(url);
+}
+// 🎯 自動偵測邊框圖片的「實體內框視窗」並快取（解決不同邊框留白大小不一的問題）
 
-// 🧪 單卡測試開關：填入想測試的 6 位數短代碼（測試完畢改為 '' 空字串即可）
-const TEST_CARD_CODE = '';
+  // 🎯 專為「開放式角飾外框」設計：自動裁切透明白邊，取得真正有圖案的實體範圍
+// 🎯 全自動外框分析器：自動偵測單角、對角或四角圖片，並裁切透明留白
+// 🎯 升級版：整排像素密度偵測（自動忽略漂浮星塵/花瓣，精準鎖定邊框的實體主線）
+// 🎯 精準邊框內緣偵測（避開角落花朵與外層白框，精準鎖定第一道實體金框內緣）
+const frameMetricsCache = new Map();
 
-const FONT_STYLE = '"Source Han Serif TW", serif'; 
+async function getFrameWithMetrics(url) {
+  const img = await getCachedImage(url);
+  if (frameMetricsCache.has(url)) {
+    return { img, metrics: frameMetricsCache.get(url) };
+  }
 
+  const tempCanvas = createCanvas(img.width, img.height);
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.drawImage(img, 0, 0);
+  const { data } = tempCtx.getImageData(0, 0, img.width, img.height);
+
+  const w = img.width;
+  const h = img.height;
+  const cx = Math.floor(w / 2);
+  const cy = Math.floor(h / 2);
+  const ALPHA_THRESHOLD = 210;
+  const DENSITY_RATIO = 0.50; // 提高單排實心比例至 50%，避開半透明白底，精準撞擊實體金框內緣
+
+  const getAlpha = (x, y) => data[(y * w + x) * 4 + 3];
+
+  // ✅ 只取正中央 20% 最乾淨的直線段（0.40 ~ 0.60），完全避開左上雙環與右下大玫瑰的干擾！
+  const yStart = Math.floor(h * 0.40);
+  const yEnd = Math.floor(h * 0.60);
+  const ySamples = Math.floor((yEnd - yStart) / 2) + 1;
+
+  const xStart = Math.floor(w * 0.40);
+  const xEnd = Math.floor(w * 0.60);
+  const xSamples = Math.floor((xEnd - xStart) / 2) + 1;
+
+  let holeLeft = 0, holeRight = w, holeTop = 0, holeBottom = h;
+
+  for (let x = cx; x >= 0; x--) {
+    let solid = 0;
+    for (let y = yStart; y <= yEnd; y += 2) if (getAlpha(x, y) >= ALPHA_THRESHOLD) solid++;
+    if (solid / ySamples >= DENSITY_RATIO) { holeLeft = x; break; }
+  }
+  for (let x = cx; x < w; x++) {
+    let solid = 0;
+    for (let y = yStart; y <= yEnd; y += 2) if (getAlpha(x, y) >= ALPHA_THRESHOLD) solid++;
+    if (solid / ySamples >= DENSITY_RATIO) { holeRight = x; break; }
+  }
+  for (let y = cy; y >= 0; y--) {
+    let solid = 0;
+    for (let x = xStart; x <= xEnd; x += 2) if (getAlpha(x, y) >= ALPHA_THRESHOLD) solid++;
+    if (solid / xSamples >= DENSITY_RATIO) { holeTop = y; break; }
+  }
+  for (let y = cy; y < h; y++) {
+    let solid = 0;
+    for (let x = xStart; x <= xEnd; x += 2) if (getAlpha(x, y) >= ALPHA_THRESHOLD) solid++;
+    if (solid / xSamples >= DENSITY_RATIO) { holeBottom = y; break; }
+  }
+
+  const holeW = holeRight - holeLeft;
+  const holeH = holeBottom - holeTop;
+  const metrics = (holeW > w * 0.2 && holeH > h * 0.2)
+    ? { holeLeft, holeTop, holeW, holeH }
+    : { holeLeft: 0, holeTop: 0, holeW: w, holeH: h };
+
+  if (frameMetricsCache.size > 60) frameMetricsCache.delete(frameMetricsCache.keys().next().value);
+  frameMetricsCache.set(url, metrics);
+  return { img, metrics };
+}
+
+
+// 🎯 全自動外框分析器：自動偵測單角、對角或四角圖片，並裁切透明留白
+// 🎯 專為 outside_frame 設計：偵測四個角落區域（避開中線重疊誤判）
+// 🎯 專為「單角」與「對角」外框設計：只偵測四個最頂角 18% 區域（長尾巴絲帶絕不誤判）
+// 🎯 精準外框分析器：先裁切透明白邊取得實體 box，再直接比對 box 內四角密度（方向 100% 朝外不翻反）
+const outsideFrameCache = new Map();
+
+async function analyzeOutsideFrame(url) {
+  const img = await getCachedImage(url);
+  if (outsideFrameCache.has(url)) {
+    return { img, info: outsideFrameCache.get(url) };
+  }
+
+  const tempCanvas = createCanvas(img.width, img.height);
+  const tempCtx = tempCanvas.getContext('2d');
+  tempCtx.drawImage(img, 0, 0);
+  const { data } = tempCtx.getImageData(0, 0, img.width, img.height);
+
+  const w = img.width;
+  const h = img.height;
+  let minX = w, minY = h, maxX = 0, maxY = 0;
+
+  // 1. 先找出所有實體像素的精準包圍盒 box（完全忽略外圍透明留白）
+  for (let y = 0; y < h; y += 2) {
+    for (let x = 0; x < w; x += 2) {
+      if (data[(y * w + x) * 4 + 3] >= 35) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  const box = (maxX > minX && maxY > minY)
+    ? { x: minX, y: minY, w: maxX - minX, h: maxY - minY }
+    : { x: 0, y: 0, w, h };
+
+  // 2. 直接在 box 內部的四個角落（各取 35% 區域）統計像素，精準找出 L 型轉折頂點！
+  const subW = box.w * 0.35;
+  const subH = box.h * 0.35;
+  const qCount = { TL: 0, TR: 0, BL: 0, BR: 0 };
+
+  for (let y = box.y; y <= box.y + box.h; y += 2) {
+    for (let x = box.x; x <= box.x + box.w; x += 2) {
+      if (data[(y * w + x) * 4 + 3] >= 35) {
+        const inLeft = x <= box.x + subW;
+        const inRight = x >= box.x + box.w - subW;
+        const inTop = y <= box.y + subH;
+        const inBottom = y >= box.y + box.h - subH;
+
+        if (inTop && inLeft) qCount.TL++;
+        else if (inTop && inRight) qCount.TR++;
+        else if (inBottom && inLeft) qCount.BL++;
+        else if (inBottom && inRight) qCount.BR++;
+      }
+    }
+  }
+
+  const entries = Object.entries(qCount).sort((a, b) => b[1] - a[1]);
+  const nativeCorner = entries[0] ? entries[0][0] : 'TL';
+  const maxVal = entries[0] ? entries[0][1] : 1;
+
+  // 只有對角也超過最高角 50% 密度（如幻彩藍鑽）才算對角圖，其餘一律判定為單角圖
+  const activeCorners = entries
+    .filter((item) => item[1] > 0 && item[1] >= maxVal * 0.50)
+    .map((item) => item[0]);
+
+  const mode = activeCorners.length <= 1 ? 'single' : 'diagonal';
+
+  const info = { box, mode, nativeCorner };
+  if (outsideFrameCache.size > 60) {
+    outsideFrameCache.delete(outsideFrameCache.keys().next().value);
+  }
+  outsideFrameCache.set(url, info);
+
+  return { img, info };
+}
+
+
+
+const FONT_STYLE = '"Source Han Serif TW", serif';
+const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans", "饅頭黑體", sans-serif';
 
 const RARITIES = [
-    { code: 'C', colors: ['#2ecc71', '#27ae60'], borderColors: ['#a3e4d7', '#a9dfbf'], strokeColor: '#0e6251', glowColor: null, fontSize: 90 },   
-    { code: 'R', colors: ['#00a8ff', '#00d2d3'], borderColors: ['#5cd1ff', '#64f3f4'], strokeColor: '#ffffff', glowColor: null, fontSize: 90 },   
-    { code: 'SR', colors: ['#8e44ad', '#9b59b6'], borderColors: ['#d28eff', '#dfa8ff'], strokeColor: '#4b0082', glowColor: null, fontSize: 90 },   
-    { code: 'SSR', colors: ['#ff9f43', '#ee5253'], borderColors: ['#ffca85', '#ff9293'], strokeColor: '#ffea79', glowColor: '#ff9f43', fontSize: 90 },  
+    { code: 'C', colors: ['#2ecc71', '#27ae60'], borderColors: ['#a3e4d7', '#a9dfbf'], strokeColor: '#0e6251', glowColor: null, fontSize: 90 },
+    { code: 'R', colors: ['#00a8ff', '#00d2d3'], borderColors: ['#5cd1ff', '#64f3f4'], strokeColor: '#ffffff', glowColor: null, fontSize: 90 },
+    { code: 'SR', colors: ['#8e44ad', '#9b59b6'], borderColors: ['#d28eff', '#dfa8ff'], strokeColor: '#4b0082', glowColor: null, fontSize: 90 },
+    { code: 'SSR', colors: ['#ff9f43', '#ee5253'], borderColors: ['#ffca85', '#ff9293'], strokeColor: '#ffea79', glowColor: '#ff9f43', fontSize: 90 },
     { code: 'SSS', colors: ['#f1c40f', '#f39c12'], borderColors: ['#ffe675', '#ffd254'], strokeColor: '#ff7f50', glowColor: '#f1c40f', fontSize: 90 },
     { code: 'UR', colors: ['#ff003c', '#ff4766'], borderColors: ['#ff6b8b', '#ff8a75'], strokeColor: '#6e0017', glowColor: '#ff003c', fontSize: 90 }
 ];
 
 const rarityMap = { 1: 'C', 2: 'R', 3: 'SR', 4: 'SSR', 5: 'SSS', 6: 'UR', 'UR': 'UR' };
 
+
 async function renderAndSendCard(interaction, targetCard, options = {}) {
     const { isMock = false, isFromSelect = false } = options;
 
-    const displayName = targetCard.name || targetCard.characterName || "未知角色";
+    const displayName = targetCard.name || targetCard.characterName || '未知角色';
     const rawImage = targetCard.imagelink || targetCard.imageLink || targetCard.imageUrl;
-    
+
     let rarityCode = String(targetCard.rarity || '1').trim();
     if (rarityMap[rarityCode]) {
-        rarityCode = rarityMap[rarityCode]; 
+        rarityCode = rarityMap[rarityCode];
     }
-    const rarity = RARITIES.find(r => r.code === rarityCode) || RARITIES.at(0);
+    const rarity = RARITIES.find(r => r.code === rarityCode) || RARITIES[0];
 
+    // 解析 5 位數卡牌編號
     let finalNum = '00000';
     const rawCardId = targetCard.cardid || targetCard.cardId || '';
     if (String(rawCardId).includes('_')) {
@@ -64,206 +220,347 @@ async function renderAndSendCard(interaction, targetCard, options = {}) {
         return await interaction.editReply({ content: errMsg });
     }
 
-    const canvas = createCanvas(380, 600); 
+    // ✨ 讀取卡片身上裝備的五大加護
+    const blessings = targetCard.blessings || {};
+    const bgConfig = blessings.background || null;
+    const wingConfig = blessings.wing || null;
+    const frameConfig = blessings.frame || null;
+    const outsideFrameConfig = blessings.outside_frame || null;
+    const effectConfig = blessings.effect || null;
+
+    // 動態計算畫布留白：有翅膀、背圖或外框時左右留出展示空間；否則維持 380x600
+    const hasOuterLayer = Boolean(wingConfig || bgConfig || outsideFrameConfig);
+    const padX = hasOuterLayer ? 290 : 0;
+    const padY = hasOuterLayer ? 85 : 0;
+
+    const canvasWidth = 380 + padX * 2;
+    const canvasHeight = 600 + padY * 2;
+    const canvas = createCanvas(canvasWidth, canvasHeight);
     const ctx = canvas.getContext('2d');
-    const startX = 0;
-    const startY = 20; 
+
+    const startX = padX;
+    const startY = 20 + padY;
     const cardWidth = 380;
     const cardHeight = 560;
     const borderRadius = 16;
     const topPadding = 56;
-    const imgHeight = 459; 
-    const NUMBER_FONT_STYLE = '"MantouSans-Regular", "MantouSans", "饅頭黑體", sans-serif';
-
+    const imgHeight = 459;
     const numberText = `NO . ${displayId}`;
 
-    ctx.clearRect(0, 0, 380, 600);
+    // 🎨 單幀完整卡面繪製函式（靜態卡與動態 GIF 共用）
+    async function renderFullCardFrame(charSource) {
+        ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    ctx.fillStyle = '#1c1d21';
-    ctx.beginPath();
-    ctx.roundRect(startX, startY, cardWidth, cardHeight, borderRadius);
-    ctx.fill();
+        // ==========================================
+        // 🌌 第 0 層：背圖加護（填滿整張畫布）
+        // ==========================================
+        if (bgConfig?.imageUrl) {
+            const bgImg = await getCachedImage(bgConfig.imageUrl);
+            const scale = Math.max(canvasWidth / bgImg.width, canvasHeight / bgImg.height);
+            const drawW = bgImg.width * scale;
+            const drawH = bgImg.height * scale;
+            ctx.drawImage(bgImg, (canvasWidth - drawW) / 2, (canvasHeight - drawH) / 2, drawW, drawH);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+            ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(startX + 12, startY + topPadding, cardWidth - 24, imgHeight, 8); 
-    ctx.closePath();
-    ctx.clip();
-    const charImage = await loadImage(rawImage);
-    ctx.drawImage(charImage, startX + 12, startY + topPadding, cardWidth - 24, imgHeight);
-    ctx.restore();
+        // ==========================================
+        // 🪽 第 1 層：翅膀加護（卡片背後左右雙翼）
+        // ==========================================
+        // 第 1 層：翅膀／側邊守護加護
+  // 第 1 層：翅膀／側邊守護加護（自動裁切透明留白，確保蜘蛛人等單體圖完整露出不砍半！）
+  if (wingConfig?.imageUrl) {
+    const wingImg = await getCachedImage(wingConfig.imageUrl);
+    const drawWingW = 310;
+    const drawWingH = 680;
+    const wingY = startY + (cardHeight - drawWingH) / 2;
+    const overlap = 30;
 
-    ctx.save();
-    ctx.font = `24px ${NUMBER_FONT_STYLE}`; 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-    ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
-    ctx.restore();
-
-    ctx.save();
-    ctx.font = `24px ${NUMBER_FONT_STYLE}`; 
-    ctx.textAlign = 'left';
-
-    if (currentNum < 10 || currentNum === 87123) {
-        ctx.strokeStyle = '#f1c40f';
-        ctx.lineWidth = 3;
-        ctx.strokeText(numberText, startX + 24, startY + cardHeight - 18);
-        ctx.fillStyle = '#ee5253';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
-    } else if (currentNum > 0 && currentNum <= 100000 && currentNum % 11111 === 0) {
-        ctx.fillStyle = '#ff9ff3';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
-    } else if (currentNum < 100) {
-        ctx.fillStyle = '#ee5253';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
-    } else if (currentNum < 1000) {
-        ctx.fillStyle = '#ff9f43';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
-    } else if (currentNum < 10000) {
-        ctx.fillStyle = '#f1c40f';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
+    if (wingConfig.type === 'wing_split') {
+      // 🪽 標記為 "wing_split" 的雙翼圖：從正中央切一半放兩邊
+      const leftX = startX - drawWingW + overlap;
+      const rightX = startX + cardWidth - overlap;
+      const halfW = wingImg.width / 2;
+      ctx.drawImage(wingImg, 0, 0, halfW, wingImg.height, leftX, wingY, drawWingW, drawWingH);
+      ctx.drawImage(wingImg, halfW, 0, halfW, wingImg.height, rightX, wingY, drawWingW, drawWingH);
     } else {
+      // ✨ 其他所有款式：先利用 analyzeOutsideFrame 取得裁切透明白邊後的實體範圍 box，再貼齊卡片兩側！
+      const { info } = await analyzeOutsideFrame(wingConfig.imageUrl);
+      const { box } = info;
+
+      const scale = Math.min(drawWingW / box.w, drawWingH / box.h);
+      const fitW = box.w * scale;
+      const fitH = box.h * scale;
+      const fitY = startY + (cardHeight - fitH) / 2;
+      const sideOverlap = 15; // 微微靠進卡片邊緣 15px 即可，整隻人物完整露出！
+      const fitLeftX = startX - fitW + sideOverlap;
+      const fitRightX = startX + cardWidth - sideOverlap;
+
+      // 右側完整繪製（僅畫實體 box 範圍）
+      ctx.drawImage(wingImg, box.x, box.y, box.w, box.h, fitRightX, fitY, fitW, fitH);
+
+      // 左側水平鏡像完整繪製
+      ctx.save();
+      ctx.translate(fitLeftX + fitW, fitY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(wingImg, box.x, box.y, box.w, box.h, 0, 0, fitW, fitH);
+      ctx.restore();
+    }
+  }
+
+
+        // ==========================================
+        // 🃏 第 2 層：卡片深色底板 ＋ 角色原圖 ＋ 文字框線
+        // ==========================================
+        ctx.fillStyle = '#1c1d21';
+        ctx.beginPath();
+        ctx.roundRect(startX, startY, cardWidth, cardHeight, borderRadius);
+        ctx.fill();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(startX + 12, startY + topPadding, cardWidth - 24, imgHeight, 8);
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(charSource, startX + 12, startY + topPadding, cardWidth - 24, imgHeight);
+        ctx.restore();
+
+        // 編號文字
+        ctx.save();
+        ctx.font = `24px ${NUMBER_FONT_STYLE}`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
+
+        if (currentNum < 10 || currentNum === 87123) {
+            ctx.strokeStyle = '#f1c40f';
+            ctx.lineWidth = 3;
+            ctx.strokeText(numberText, startX + 24, startY + cardHeight - 18);
+            ctx.fillStyle = '#ee5253';
+        } else if (currentNum > 0 && currentNum <= 100000 && currentNum % 11111 === 0) {
+            ctx.fillStyle = '#ff9ff3';
+        } else if (currentNum < 100) {
+            ctx.fillStyle = '#ee5253';
+        } else if (currentNum < 1000) {
+            ctx.fillStyle = '#ff9f43';
+        } else if (currentNum < 10000) {
+            ctx.fillStyle = '#f1c40f';
+        } else {
+            ctx.fillStyle = '#ffffff';
+        }
+        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
+        ctx.restore();
+
+        // 預設稀有度框線
+        ctx.save();
+        if (rarityCode === 'UR') {
+            ctx.shadowColor = '#ff003c';
+            ctx.shadowBlur = 22;
+        } else if (rarity.glowColor) {
+            ctx.shadowColor = rarity.glowColor;
+            ctx.shadowBlur = 22;
+        }
+        const borderGradient = ctx.createLinearGradient(startX, startY, startX + cardWidth, startY + cardHeight);
+        borderGradient.addColorStop(0, rarity.borderColors[0]);
+        borderGradient.addColorStop(1, rarity.borderColors[1]);
+        ctx.strokeStyle = borderGradient;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.roundRect(startX + 5, startY + 5, cardWidth - 10, cardHeight - 10, borderRadius - 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 角色名稱
+        ctx.save();
+        ctx.font = "28px 'MyLevelFont', serif";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.strokeStyle = (rarityCode === 'UR') ? '#6e0017' : (rarity.strokeColor || '#ffffff');
+        ctx.lineWidth = 1.5;
+        ctx.strokeText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(numberText, startX + 24, startY + cardHeight - 18);
+        ctx.fillText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28);
+        ctx.restore();
+
+        // 稀有度等級文字
+        ctx.save();
+        if (rarityCode === 'UR') {
+            ctx.shadowColor = '#ff003c';
+            ctx.shadowBlur = 15;
+        } else if (rarity.glowColor) {
+            ctx.shadowColor = rarity.glowColor;
+            ctx.shadowBlur = 15;
+        } else {
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
+            ctx.shadowBlur = 8;
+        }
+        const textGradient = ctx.createLinearGradient(startX, startY + 400, startX, startY + 540);
+        textGradient.addColorStop(0, rarity.colors[0]);
+        textGradient.addColorStop(1, rarity.colors[1]);
+        ctx.font = `italic bold ${rarity.fontSize || 90}px ${FONT_STYLE}`;
+        ctx.textAlign = 'right';
+        ctx.strokeStyle = (rarityCode === 'UR') ? '#d4af37' : (rarity.strokeColor || '#ffffff');
+        ctx.lineWidth = 2.5;
+        ctx.strokeText(rarity.code, startX + cardWidth - 35, startY + cardHeight - 25);
+        ctx.fillStyle = textGradient;
+        ctx.fillText(rarity.code, startX + cardWidth - 35, startY + cardHeight - 25);
+        ctx.restore();
+
+        // ==========================================
+        // 💠 第 3 層：邊框加護（貼合卡面邊緣）
+        // ==========================================
+  // 第 3 層：邊框加護（全自動偵測內框並貼合卡片！）
+  if (frameConfig?.imageUrl) {
+    const { img: frameImg, metrics } = await getFrameWithMetrics(frameConfig.imageUrl);
+    const bleed = -6; // 讓邊框稍微壓住卡片金邊 6px，視覺無縫貼合（想更往外擴可調成負數如 -4）
+    const targetW = cardWidth + bleed * 2;
+    const targetH = cardHeight + bleed * 2;
+
+    const scaleX = targetW / metrics.holeW;
+    const scaleY = targetH / metrics.holeH;
+
+    const drawX = (startX - bleed) - metrics.holeLeft * scaleX;
+    const drawY = (startY - bleed) - metrics.holeTop * scaleY;
+    const drawW = frameImg.width * scaleX;
+    const drawH = frameImg.height * scaleY;
+
+    ctx.drawImage(frameImg, drawX, drawY, drawW, drawH);
+  }
+
+    // 第 4 層：外框加護（無論單角、對角或四角原圖，全部自動鏡像補齊成四角都有！）
+  if (outsideFrameConfig?.imageUrl) {
+    const { img: outImg, info } = await analyzeOutsideFrame(outsideFrameConfig.imageUrl);
+    const { box, mode, nativeCorner } = info;
+    const bleed = 22; // 外框往卡片外側延伸的距離（數字越大越往外擴）
+
+    if (mode === 'single') {
+      // 🌸 情況 1：單角原圖（如左下薔薇流光）-> 自動翻轉複製到四個角落
+      const maxCornerSize = 180; // 單個角飾的最大邊長（覺得太大或太小可微調此數字）
+      const scale = Math.min(maxCornerSize / box.w, maxCornerSize / box.h);
+      const drawW = box.w * scale;
+      const drawH = box.h * scale;
+
+      const cardLeft = startX - bleed;
+      const cardRight = startX + cardWidth + bleed;
+      const cardTop = startY - bleed;
+      const cardBottom = startY + cardHeight + bleed;
+
+      const nativeX = nativeCorner.includes('L') ? 'left' : 'right';
+      const nativeY = nativeCorner.includes('T') ? 'top' : 'bottom';
+
+      const targets = [
+        { tx: 'left', ty: 'top' },
+        { tx: 'right', ty: 'top' },
+        { tx: 'left', ty: 'bottom' },
+        { tx: 'right', ty: 'bottom' }
+      ];
+
+      for (const { tx, ty } of targets) {
+        const flipX = nativeX !== tx;
+        const flipY = nativeY !== ty;
+        const dx = tx === 'left' ? cardLeft : cardRight - drawW;
+        const dy = ty === 'top' ? cardTop : cardBottom - drawH;
+
+        ctx.save();
+        ctx.translate(dx + (flipX ? drawW : 0), dy + (flipY ? drawH : 0));
+        ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        ctx.drawImage(outImg, box.x, box.y, box.w, box.h, 0, 0, drawW, drawH);
+        ctx.restore();
+      }
+    } else if (mode === 'diagonal') {
+      // ✨ 情況 2：對角原圖（如左下＋右上幻彩藍鑽）-> 原圖＋水平鏡像，補滿四個角
+      const targetX = startX - bleed;
+      const targetY = startY - bleed;
+      const targetW = cardWidth + bleed * 2;
+      const targetH = cardHeight + bleed * 2;
+
+      ctx.drawImage(outImg, box.x, box.y, box.w, box.h, targetX, targetY, targetW, targetH);
+
+      ctx.save();
+      ctx.translate(targetX + targetW, targetY);
+      ctx.scale(-1, 1);
+      ctx.drawImage(outImg, box.x, box.y, box.w, box.h, 0, 0, targetW, targetH);
+      ctx.restore();
+    }  else {
+      // ⚜️ 情況 3：全卡型外框（如薔薇流光）-> 獨立外擴 48px 包覆卡片，不干擾邊框偵測
+      const fullBleed = -6;
+      const targetX = startX - fullBleed;
+      const targetY = startY - fullBleed;
+      const targetW = cardWidth + fullBleed * 2;
+      const targetH = cardHeight + fullBleed * 2;
+      ctx.drawImage(outImg, box.x, box.y, box.w, box.h, targetX, targetY, targetW, targetH);
     }
-    ctx.restore();
 
-    ctx.save();
-    if (rarityCode === 'UR') {
-        ctx.shadowColor = '#ff003c';
-        ctx.shadowBlur = 22;
-    } else if (rarity.glowColor) {
-        ctx.shadowColor = rarity.glowColor;
-        ctx.shadowBlur = 22;
-    }
-    const borderGradient = ctx.createLinearGradient(startX, startY, startX + cardWidth, startY + cardHeight);
-    borderGradient.addColorStop(0, rarity.borderColors.at(0));
-borderGradient.addColorStop(1, rarity.borderColors.at(1));
-    ctx.strokeStyle = borderGradient;
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.roundRect(startX + 5, startY + 5, cardWidth - 10, cardHeight - 10, borderRadius - 2);
-    ctx.stroke();
-    ctx.restore();
+  }
 
-    ctx.save();
-    ctx.font = "28px 'MyLevelFont', serif"; 
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    
-    ctx.strokeStyle = (rarityCode === 'UR') ? '#6e0017' : (rarity.strokeColor || '#ffffff');
-    ctx.lineWidth = 1.5;
-    ctx.strokeText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(displayName.substring(0, 16), startX + cardWidth / 2, startY + 28);
-    ctx.restore();
 
-    ctx.save();
-    if (rarityCode === 'UR') {
-        ctx.shadowColor = '#ff003c';
-        ctx.shadowBlur = 15;
-    } else if (rarity.glowColor) {
-        ctx.shadowColor = rarity.glowColor;
-        ctx.shadowBlur = 15;
-    } else {
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-        ctx.shadowBlur = 8;
-    }
-    const textGradient = ctx.createLinearGradient(startX, startY + 400, startX, startY + 540);
-    textGradient.addColorStop(0, rarity.colors.at(0));
-textGradient.addColorStop(1, rarity.colors.at(1));
-    
-    const activeRarity = Array.isArray(rarity) ? rarity[0] : rarity;
-    const finalFontSize = (activeRarity && activeRarity.fontSize) ? activeRarity.fontSize : 90;
-    ctx.font = `italic bold ${finalFontSize}px ${FONT_STYLE}`;
 
-    ctx.textAlign = 'right';
-    ctx.strokeStyle = (rarityCode === 'UR') ? '#d4af37' : (rarity.strokeColor || '#ffffff');
-    ctx.lineWidth = 2.5;
-    
-    ctx.strokeText(rarity.code, startX + cardWidth - 35, startY + cardHeight - 25);
-    ctx.fillStyle = textGradient;
-    ctx.fillText(rarity.code, startX + cardWidth - 35, startY + cardHeight - 25);
-    ctx.restore();
-
-    // 🔍 判斷這張卡是否符合「測試短代碼」或「已裝備裝飾」
-    const cardCode = String(targetCard.code || targetCard.shortCode || '').trim().toLowerCase();
-    const activeDecoKey = (TEST_CARD_CODE && cardCode === TEST_CARD_CODE.trim().toLowerCase())
-        ? 'sparkle'
-        : targetCard.decoration;
-    const decoUrl = DECORATIONS[activeDecoKey];
+  // 第 5 層：特效加護（最頂層光影粒子）
+  if (effectConfig?.imageUrl) {
+    const effectImg = await getCachedImage(effectConfig.imageUrl);
+    ctx.drawImage(effectImg, startX, startY, cardWidth, cardHeight);
+  }}
 
     let attachment;
     let imageAttachmentName = 'view_card.png';
+    const isAnimatedChar = String(rawImage).toLowerCase().includes('.gif');
 
-        if (decoUrl && decoUrl.startsWith('http')) {
+    // 🎬 動態角色 GIF 合成
+    if (isAnimatedChar) {
         try {
-            // 1. 將畫好的靜態卡片轉為底圖
-            const staticCardImg = await loadImage(canvas.toBuffer('image/png'));
-
-            // 2. 下載並解析雲端透明 GIF
-            const gifRes = await fetch(decoUrl);
-            const gifBuffer = await gifRes.arrayBuffer();
-            const gif = parseGIF(gifBuffer);
+            const charRes = await fetch(rawImage);
+            const charBuffer = await charRes.arrayBuffer();
+            const gif = parseGIF(charBuffer);
             const frames = decompressFrames(gif, true);
 
-            // 3. 初始化 GIF 編碼器 (380x600)
-            const encoder = new GIFEncoder(380, 600);
+            const encoder = new GIFEncoder(canvasWidth, canvasHeight);
             encoder.start();
-            encoder.setRepeat(0);   // 無限循環
-            encoder.setDelay(100);  // 100ms = 10 FPS
-            encoder.setQuality(10); // 調高畫質減少色塊（預設 10，依然很省資源）
+            encoder.setRepeat(0);
+            encoder.setQuality(10);
 
-            // 準備兩個臨時畫布：frameCanvas 負責保留連續畫面，patchCanvas 負責繪製局部變動
-            const frameCanvas = createCanvas(cardWidth, cardHeight);
+            const gifW = gif.lsd.width;
+            const gifH = gif.lsd.height;
+            const frameCanvas = createCanvas(gifW, gifH);
             const frameCtx = frameCanvas.getContext('2d');
-            const patchCanvas = createCanvas(cardWidth, cardHeight);
+            const patchCanvas = createCanvas(gifW, gifH);
             const patchCtx = patchCanvas.getContext('2d');
 
-            for (const frame of frames) {
-                // A. 把當前幀的局部變動像素放入 patchCanvas
+            const step = frames.length > 45 ? 2 : 1;
+
+            for (let i = 0; i < frames.length; i += step) {
+                const frame = frames[i];
+                const delayMs = Math.max((frame.delay || 50) * step, 40);
+                encoder.setDelay(delayMs);
+
+                if (frame.disposalType === 2) {
+                    frameCtx.clearRect(0, 0, gifW, gifH);
+                }
+
                 patchCanvas.width = frame.dims.width;
                 patchCanvas.height = frame.dims.height;
                 const imgData = patchCtx.createImageData(frame.dims.width, frame.dims.height);
                 imgData.data.set(frame.patch);
                 patchCtx.putImageData(imgData, 0, 0);
 
-                // B. 疊加到累積畫布上（保留上一幀未變動的光點，徹底消除馬賽克閃爍）
                 frameCtx.drawImage(patchCanvas, frame.dims.left, frame.dims.top);
-
-                // C. 回到主畫布畫靜態卡片
-                ctx.clearRect(0, 0, 380, 600);
-                ctx.drawImage(staticCardImg, 0, 0);
-
-                // D. 加上圓角遮罩 + 濾色模式（消除光斑邊緣的灰黑雜點，讓光效變柔和）
-                ctx.save();
-                ctx.beginPath();
-                ctx.roundRect(startX, startY, cardWidth, cardHeight, borderRadius);
-                ctx.clip();
-                ctx.globalCompositeOperation = 'screen'; 
-                ctx.drawImage(frameCanvas, startX, startY);
-                ctx.restore();
-
+                await renderFullCardFrame(frameCanvas);
                 encoder.addFrame(ctx);
-
-                // E. 依照 GIF 幀處置規範，只有標記為 2 時才清除該區域
-                if (frame.disposalType === 2) {
-                    frameCtx.clearRect(frame.dims.left, frame.dims.top, frame.dims.width, frame.dims.height);
-                }
             }
 
             encoder.finish();
-            const gifOutBuffer = encoder.out.getData();
-            imageAttachmentName = 'view_card.gif';
-            attachment = new AttachmentBuilder(gifOutBuffer, { name: imageAttachmentName });
+            const finalGifBuffer = encoder.out.getData();
+            imageAttachmentName = `card_${displayId}.gif`;
+            attachment = new AttachmentBuilder(finalGifBuffer, { name: imageAttachmentName });
         } catch (err) {
-            console.error('動態裝飾合成失敗，自動降級為靜態圖:', err);
+            console.error('❌ 動態角色 GIF 渲染失敗，降級為靜態圖：', err);
+            const fallbackImg = await getCachedImage(rawImage);
+            await renderFullCardFrame(fallbackImg);
             attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
         }
-    
-
     } else {
-        // 一般未裝備裝飾的卡片，維持超省資源的靜態 PNG 輸出
+        // 🖼️ 一般靜態角色卡
+        const charImage = await getCachedImage(rawImage);
+        await renderFullCardFrame(charImage);
         attachment = new AttachmentBuilder(canvas.toBuffer('image/png'), { name: imageAttachmentName });
     }
 
@@ -283,12 +580,14 @@ textGradient.addColorStop(1, rarity.colors.at(1));
 module.exports = {
     command: new SlashCommandBuilder()
         .setName("查看卡牌")
-        .setDescription("查看自己收藏的卡牌（還原為獲得時的卡面樣子）")
-        .addStringOption(option => 
+        .setDescription("查看自己收藏的卡牌（含穿戴的加護外觀）")
+        .addStringOption(option =>
             option.setName("id")
                 .setDescription("請輸入卡牌 5 位數編號（如 89569）或 6 位數背包短代碼（如 wi9ewi）")
                 .setRequired(false)
         ),
+    // ⬇️ 這裡緊接著保留你原本的 action: async (interaction) => { ... } 即可！
+
 
     async action(interaction) {
         let cardIdInput = null;
@@ -388,7 +687,7 @@ module.exports = {
 
             if (matchedCards.length === 1) {
                 if (isMock) {
-                    await interaction.reply('⏳ 正在從畫布調用您的實體卡片樣式...');
+                    await interaction.reply('⏳...');
                 } else {
                     await interaction.deferReply();
                 }
