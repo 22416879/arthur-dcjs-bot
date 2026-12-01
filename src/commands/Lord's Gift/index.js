@@ -3,7 +3,7 @@ import { inventoryDB } from '../../database/inventoryDB.js';
 import { territoryDB } from '../../database/territoryDB.js';
 
 // 🛠️ 測試開關：true = 無視領取限制，可無限次重複測試；false = 正式版（限領一次）
-const TEST_MODE = true;
+const TEST_MODE = false;
 
 export const command = new SlashCommandBuilder()
     .setName('領主賀禮')
