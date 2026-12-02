@@ -393,107 +393,186 @@ export const action = async (interaction) => {
                 // ==========================================
         // 4. 卡梅洛商店街 (不可派 UR，賺取金幣與升級)
         // ==========================================
-        const buildShopView = (notice = '') => {
-            const tData = territoryDB.get(userId);
-            const s = tData.shopWork;
-            const { shopBonus } = territoryDB.calcBonuses(tData);
-            const upgradeCost = tData.shopLevel * 1500;
-            const estGold = Math.round((300 + tData.shopLevel * 150 + tData.security) * (1 + shopBonus / 100));
+       // 1. 取得台灣時間今日字串 (YYYY-MM-DD)，用於判斷每日重置
+const getTodayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
 
-            let statusText = '目前無人看店（**UR 不可派遣**，所有稀有度工資相同）。';
-            let canClaim = false;
-
-            if (s) {
-                if (Date.now() >= s.finishAt || IS_TESTING) {
-                    statusText = `✅ **${s.cardName}** (\`${s.cardCode}\`) 已結束營業，可結算營業額！`;
-                    canClaim = true;
-                } else {
-                    const leftMin = Math.ceil((s.finishAt - Date.now()) / 60000);
-                    statusText = `⏳ **${s.cardName}** (\`${s.cardCode}\`) 正在商店街打工中，剩餘 **${leftMin} 分鐘**。`;
-                }
-            }
-
-            const embed = new EmbedBuilder()
-                .setColor(0xf1c40f)
-                .setTitle(`🏪 卡梅洛商店街 (LV.${tData.shopLevel})`)
-                .setDescription(
-                    `💰 領地金幣：**${tData.gold.toLocaleString()}** ｜ 房間加成：**+${shopBonus}%**\n` +
-                    `💵 預估單次打工收益：**${estGold.toLocaleString()}** 金幣\n📋 **營業狀態**：${statusText}` +
-                    (notice ? `\n\n${notice}` : '')
-                )
-                .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194991/%E5%95%86%E5%BA%97%E8%A1%97.jpg');
-
-            const row = new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId('shop_dispatch').setLabel('🧑‍🍳 派遣打工').setStyle(ButtonStyle.Primary).setDisabled(Boolean(s)),
-                new ButtonBuilder().setCustomId('shop_claim').setLabel('💰 結算營業額').setStyle(ButtonStyle.Success).setDisabled(!canClaim),
-                new ButtonBuilder().setCustomId('shop_upgrade').setLabel(`⬆️ 擴建 (${upgradeCost}金)`).setStyle(ButtonStyle.Secondary).setDisabled(tData.gold < upgradeCost),
-                new ButtonBuilder().setCustomId('int_back_main').setLabel('🔙 返回內政廳').setStyle(ButtonStyle.Secondary)
-            );
-            return { embeds: [embed], components: [row] };
-        };
-
-        if (i.customId === 'int_shop') return i.update(buildShopView());
-
-        if (i.customId === 'shop_dispatch') {
-            const modal = new ModalBuilder().setCustomId(`modal_shop_${Date.now()}`).setTitle('商店街打工派遣');
-            modal.addComponents(new ActionRowBuilder().addComponents(
-                new TextInputBuilder().setCustomId('card_code').setLabel('輸入卡片短代碼 (C~SSS，UR不可派遣)').setStyle(TextInputStyle.Short).setRequired(true)
-            ));
-            await i.showModal(modal);
-
-            try {
-                const sub = await i.awaitModalSubmit({ filter: m => m.customId === modal.data.custom_id && m.user.id === userId, time: 60000 });
-                const inputCode = sub.fields.getTextInputValue('card_code').trim().toLowerCase();
-                const card = await Card.findOne({ ownerId: userId, code: inputCode }).lean();
-
-                if (!card) return sub.reply({ content: `❌ 找不到代碼為 \`${inputCode}\` 的卡片！`, ephemeral: true });
-                const r = String(card.rarity).toUpperCase();
-                if (r === 'UR' || r === '6') return sub.reply({ content: '🚫 **UR 傳說英雄**不可派遣至商店街打工！', ephemeral: true });
-                  const curData = territoryDB.get(userId);
-                const rm = curData.rooms;
-                const allResidents = [...rm.outerGuest, ...rm.outerElegant, ...rm.manorGuest, ...rm.manorElegant, ...rm.queenChamber];
-                if (allResidents.includes(inputCode)) {
-                    return sub.reply({ content: `🏰 **${card.name || card.characterName}** 目前已入住城堡休養，不可派遣至商店街打工！`, ephemeral: true });
-                }
-                // 🔥 貼在 shop_dispatch 的 const cName 上方：檢查是否正在崗哨塔巡邏
-                if (curData.patrol?.cardCode === inputCode) {
-                    return sub.reply({
-                        content: `🗼 **${card.name || card.characterName}** (\`${inputCode}\`) 目前正在崗哨塔執行巡邏中，無法前往商店街打工！`,
-                        ephemeral: true
-                    });
-                }
-
-                const cName = card.name || card.characterName || '未知角色';
-                territoryDB.update(userId, { shopWork: { cardCode: inputCode, cardName: cName, finishAt: Date.now() + 7200000 } });
-                await sub.deferUpdate();
-                return interaction.editReply(buildShopView(`🛎️ 已安排 **${cName}** (\`${inputCode}\`) 前往商店街打工！`));
-            } catch { return; }
-        }
-
-        if (i.customId === 'shop_claim') {
-            const tData = territoryDB.get(userId);
-            if (!tData.shopWork) return i.reply({ content: '⚠️ 目前沒有可結算的營業額。', ephemeral: true });
-
-            const { shopBonus } = territoryDB.calcBonuses(tData);
-            const earnedGold = Math.round((300 + tData.shopLevel * 150 + tData.security) * (1 + shopBonus / 100));
-            const expRes = addTerritoryExp(tData, 5);
-
-            territoryDB.update(userId, { shopWork: null, gold: tData.gold + earnedGold, level: expRes.level, exp: expRes.exp });
-            return i.update(buildShopView(`💵 結算完成！獲得 **+${earnedGold.toLocaleString()}** 金幣、內政 **+5**！`));
-        }
-
-        if (i.customId === 'shop_upgrade') {
-            const tData = territoryDB.get(userId);
-            const upgradeCost = tData.shopLevel * 1500;
-            if (tData.gold < upgradeCost) return i.reply({ content: '⚠️ 領地金幣不足！', ephemeral: true });
-
-            const expRes = addTerritoryExp(tData, 20);
-            territoryDB.update(userId, { gold: tData.gold - upgradeCost, shopLevel: tData.shopLevel + 1, level: expRes.level, exp: expRes.exp });
-            return i.update(buildShopView(`🎉 商店街擴建至 **LV.${tData.shopLevel + 1}**！內政分數 **+20**！`));
-        }
-
-       
-        });
+// 2. 統一計算商店街收益 (基礎上限 1500，房間加成照算)
+const calcShopGold = (tData) => {
+  const { shopBonus } = territoryDB.calcBonuses(tData);
+  const baseGold = Math.min(1500, 300 + tData.shopLevel * 150 + (tData.security || 0));
+  return Math.round(baseGold * (1 + shopBonus / 100));
 };
-    
 
+// 3. 自動結算檢查函式 (開啟介面時觸發，也可放到你的定時排程中呼叫)
+const checkAndAutoClaimShop = (userId) => {
+  const tData = territoryDB.get(userId);
+  const s = tData.shopWork;
+  if (s && (Date.now() >= s.finishAt || IS_TESTING)) {
+    const earnedGold = calcShopGold(tData);
+    const expRes = addTerritoryExp(tData, 5);
+    territoryDB.update(userId, {
+      shopWork: null,
+      gold: tData.gold + earnedGold,
+      level: expRes.level,
+      exp: expRes.exp
+    });
+    return `💰 **${s.cardName}** (\`${s.cardCode}\`) 的 8 小時打工已完成，營業額 **+${earnedGold.toLocaleString()}** 金幣、內政 **+5** 已自動存入領地！`;
+  }
+  return '';
+};
+
+const MAX_SHOP_LEVEL = 8; // 等級上限設為 8 (300 + 8*150 = 1500)
+
+const buildShopView = (notice = '') => {
+  // 每次渲染介面時，先檢查是否有到期的打工並自動結算
+  const autoClaimNotice = checkAndAutoClaimShop(userId);
+  const combinedNotice = [autoClaimNotice, notice].filter(Boolean).join('\n');
+
+  const tData = territoryDB.get(userId);
+  const s = tData.shopWork;
+  const { shopBonus } = territoryDB.calcBonuses(tData);
+  const estGold = calcShopGold(tData);
+
+  const isMaxLevel = tData.shopLevel >= MAX_SHOP_LEVEL;
+  const upgradeCost = tData.shopLevel * 1500;
+
+  const today = getTodayStr();
+  const hasWorkedToday = tData.lastShopDate === today;
+
+  let statusText = '目前無人看店（**UR 不可派遣**，所有稀有度工資相同）。';
+  if (s) {
+    const leftMin = Math.ceil((s.finishAt - Date.now()) / 60000);
+    const hrs = Math.floor(leftMin / 60);
+    const mins = leftMin % 60;
+    const timeStr = hrs > 0 ? `${hrs} 小時 ${mins} 分鐘` : `${mins} 分鐘`;
+    statusText = `⏳ **${s.cardName}** (\`${s.cardCode}\`) 正在商店街打工中，剩餘 **${timeStr}**（時間到將自動存入金幣）。`;
+  } else if (hasWorkedToday) {
+    statusText = '✅ 今日已完成商店街打工，請於明日 00:00 後再派遣。';
+  }
+
+  const embed = new EmbedBuilder()
+    .setColor(0xf1c40f)
+    .setTitle(`🏪 卡梅洛商店街 (LV.${tData.shopLevel}${isMaxLevel ? ' MAX' : ''})`)
+    .setDescription(
+      `💰 領地金幣：**${tData.gold.toLocaleString()}** | 房間加成：**+${shopBonus}%**\n` +
+      `💵 預估單次打工收益：**${estGold.toLocaleString()}** 金幣 *(基礎上限 1,500)*\n` +
+      `📋 **營業狀態**：${statusText}` +
+      (combinedNotice ? `\n\n${combinedNotice}` : '')
+    )
+    .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194991/%E5%95%86%E5%BA%97%E8%A1%97.jpg');
+
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder()
+      .setCustomId('shop_dispatch')
+      .setLabel(hasWorkedToday && !s ? '✅ 今日已打工' : '🧑‍🍳 派遣打工 (8H)')
+      .setStyle(ButtonStyle.Primary)
+      .setDisabled(Boolean(s) || hasWorkedToday),
+    new ButtonBuilder()
+      .setCustomId('shop_upgrade')
+      .setLabel(isMaxLevel ? '🔝 商店街已滿級' : `⬆️ 擴建 (${upgradeCost.toLocaleString()}金)`)
+      .setStyle(ButtonStyle.Secondary)
+      .setDisabled(isMaxLevel || tData.gold < upgradeCost),
+    new ButtonBuilder()
+      .setCustomId('int_back_main')
+      .setLabel('🔙 返回內政廳')
+      .setStyle(ButtonStyle.Secondary)
+  );
+
+  return { embeds: [embed], components: [row] };
+};
+
+// --- 互動事件監聽 ---
+
+if (i.customId === 'int_shop') {
+  return i.update(buildShopView());
+}
+
+if (i.customId === 'shop_dispatch') {
+  const preCheckData = territoryDB.get(userId);
+  if (preCheckData.shopWork || preCheckData.lastShopDate === getTodayStr()) {
+    return i.reply({ content: '⚠️ 今日已經派遣過商店街打工，或目前正在營業中！', ephemeral: true });
+  }
+
+  const modal = new ModalBuilder().setCustomId(`modal_shop_${Date.now()}`).setTitle('商店街打工派遣');
+  modal.addComponents(
+    new ActionRowBuilder().addComponents(
+      new TextInputBuilder()
+        .setCustomId('card_code')
+        .setLabel('輸入卡片短代碼 (C~SSS，UR不可派遣)')
+        .setStyle(TextInputStyle.Short)
+        .setRequired(true)
+    )
+  );
+  await i.showModal(modal);
+
+  try {
+    const sub = await i.awaitModalSubmit({
+      filter: m => m.customId === modal.data.custom_id && m.user.id === userId,
+      time: 60000
+    });
+
+    const inputCode = sub.fields.getTextInputValue('card_code').trim().toLowerCase();
+    const card = await Card.findOne({ ownerId: userId, code: inputCode }).lean();
+    if (!card) return sub.reply({ content: `❌ 找不到代碼為 \`${inputCode}\` 的卡片！`, ephemeral: true });
+
+    const r = String(card.rarity).toUpperCase();
+    if (r === 'UR' || r === '6') return sub.reply({ content: '🚫 **UR 傳說英雄**不可派遣至商店街打工！', ephemeral: true });
+
+    const curData = territoryDB.get(userId);
+    // 二次防呆檢查
+    if (curData.shopWork || curData.lastShopDate === getTodayStr()) {
+      return sub.reply({ content: '⚠️ 今日已經派遣過商店街打工！', ephemeral: true });
+    }
+
+    const rm = curData.rooms;
+    const allResidents = [...rm.outerGuest, ...rm.outerElegant, ...rm.manorGuest, ...rm.manorElegant, ...rm.queenChamber];
+    if (allResidents.includes(inputCode)) {
+      return sub.reply({ content: `🏰 **${card.name || card.characterName}** 目前已入住城堡休養，不可派遣至商店街打工！`, ephemeral: true });
+    }
+
+    if (curData.patrol?.cardCode === inputCode) {
+      return sub.reply({ content: `🗼 **${card.name || card.characterName}** (\`${inputCode}\`) 目前正在崗哨塔執行巡邏中，無法前往商店街打工！`, ephemeral: true });
+    }
+
+    const cName = card.name || card.characterName || '未知角色';
+    const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000; // 28800000 ms
+
+    territoryDB.update(userId, {
+      lastShopDate: getTodayStr(),
+      shopWork: {
+        cardCode: inputCode,
+        cardName: cName,
+        finishAt: Date.now() + EIGHT_HOURS_MS
+      }
+    });
+
+    await sub.deferUpdate();
+    return interaction.editReply(buildShopView(`🛎️ 已安排 **${cName}** (\`${inputCode}\`) 前往商店街打工 8 小時！`));
+  } catch {
+    return;
+  }
+}
+
+if (i.customId === 'shop_upgrade') {
+  const tData = territoryDB.get(userId);
+  if (tData.shopLevel >= MAX_SHOP_LEVEL) {
+    return i.reply({ content: '⚠️ 商店街已經達到最高等級 (LV.8)！', ephemeral: true });
+  }
+
+  const upgradeCost = tData.shopLevel * 1500;
+  if (tData.gold < upgradeCost) {
+    return i.reply({ content: '⚠️ 領地金幣不足！', ephemeral: true });
+  }
+
+  const expRes = addTerritoryExp(tData, 20);
+  territoryDB.update(userId, {
+    gold: tData.gold - upgradeCost,
+    shopLevel: tData.shopLevel + 1,
+    level: expRes.level,
+    exp: expRes.exp
+  });
+
+  return i.update(buildShopView(`🎉 商店街擴建至 **LV.${tData.shopLevel + 1}**！內政分數 **+20**！`));
+}
+}); // ⬅️ 補上這行：結束 collector.on('collect', ...)
+}; 
