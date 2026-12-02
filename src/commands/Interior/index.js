@@ -335,7 +335,7 @@ const MAX_SHOP_LEVEL = 8; // 等級上限設為 8 (300 + 8*150 = 1500)
                 // ==========================================
         // 3. 崗哨塔巡邏 (不可派 UR，提升治安與內政)
         // ==========================================
-        const IS_TESTING = false; // 🔥 測試開關：true = 瞬間完成，正式上線改為 false
+        //const IS_TESTING = false; // 🔥 測試開關：true = 瞬間完成，正式上線改為 false
 
         const buildPatrolView = (notice = '') => {
             const tData = territoryDB.get(userId);
