@@ -35,7 +35,8 @@ const calcShopGold = (tData) => {
 const checkAndAutoClaimShop = (userId) => {
   const tData = territoryDB.get(userId);
   const s = tData.shopWork;
-  if (s && (Date.now() >= s.finishAt || IS_TESTING)) {
+  // 改成這樣（拿掉 || IS_TESTING）：
+if (s && Date.now() >= s.finishAt) {
     const earnedGold = calcShopGold(tData);
     const expRes = addTerritoryExp(tData, 5);
     territoryDB.update(userId, {
