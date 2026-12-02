@@ -7,81 +7,23 @@ import {
     ButtonStyle,
     ModalBuilder,
     TextInputBuilder,
-    TextInputStyle,
-    AttachmentBuilder
+    TextInputStyle
 } from 'discord.js';
-import { createCanvas, loadImage } from 'canvas'; // 🔥 新增：用來繪製三隻並排縮小圖
 import { territoryDB, getTodayStr } from '../../database/territoryDB.js';
 import { inventoryDB } from '../../database/inventoryDB.js';
 import { rollNewPet, rollTreasureReward } from '../../core/territoryEngine.js';
 import mongoose from 'mongoose';
 
-
 export const command = new SlashCommandBuilder()
     .setName('魔寵農場')
     .setDescription('管理魔寵孵化、擴充農場空位、戰場尋寶與地下城助戰設定');
-    // 🔥 繪製最多 3 隻魔寵橫向並排縮小圖
-// 🔥 繪製最多 3 隻魔寵橫向並排大圖 (1200 x 520)
-// 🔥 繪製最多 8 隻魔寵展示牆 (4欄 x 2排，畫布 1200 x 760)
-async function createPetShowcaseImage(pets) {
-    const rows = Math.max(1, Math.ceil(pets.length / 4)); // 1~4隻只畫1排，5~8隻畫2排
-    const canvasHeight = rows * 380;
-    const canvas = createCanvas(1200, canvasHeight);
-    const ctx = canvas.getContext('2d');
-
-    // 深色質感底圖
-    ctx.fillStyle = '#1e2124';
-    ctx.fillRect(0, 0, 1200, canvasHeight);
-   const loadedImages = await Promise.all(
-        pets.map(p => (p.imageUrl ? loadImage(p.imageUrl).catch(() => null) : Promise.resolve(null)))
-    );
-    for (let idx = 0; idx < pets.length; idx++) {
-        const pet = pets[idx];
-        const col = idx % 4;              // 第幾欄 (0~3)
-        const row = Math.floor(idx / 4);  // 第幾排 (0~1)
-        const boxX = col * 300 + 12;
-        const boxY = row * 380 + 12;
-
-        // 單張魔寵小卡外框 (276 x 356)
-        ctx.fillStyle = '#2b2f36';
-        ctx.fillRect(boxX, boxY, 276, 356);
-
-        // 繪製魔寵圖片 (250 x 270)
-        const img = loadedImages[idx];
-     if (img) {
-         ctx.drawImage(img, boxX + 13, boxY + 12, 250, 270);
-     } else {
-         ctx.fillStyle = '#555';
-         ctx.fillRect(boxX + 13, boxY + 12, 250, 270);
-     }
-
-
-        // 底下標示魔寵名稱與稀有度
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 20px "Mantousans Regular", sans-serif';
-        ctx.textAlign = 'center';
-        const shortName = pet.name.replace(/^✨/, '').split('（').at(0);
-        ctx.fillText(`${shortName} (${pet.rarity})`, boxX + 138, boxY + 312);
-
-        // 標示魔寵代碼
-        ctx.fillStyle = '#aaaaaa';
-        ctx.font = '15px sans-serif';
-        ctx.fillText(pet.id, boxX + 138, boxY + 340);
-    }
-
-    return new AttachmentBuilder(canvas.toBuffer(), { name: 'pet_showcase.png' });
-}
-
-
-
 
 export const action = async (interaction) => {
     await interaction.deferReply();
     const userId = interaction.user.id;
-    
+
     const IS_TESTING = true; // 🔥 測試開關：true = 蛋可瞬間孵化、尋寶不限次數，正式上線改為 false
 
-    // 🔥 自動幫改版前孵化的舊魔寵補上圖片網址（補完一次後就會永久存檔）
     // 🔥 自動幫改版前孵化的舊魔寵補上圖片網址
     const initData = territoryDB.get(userId);
     if (initData.pets.some(p => !p.imageUrl)) {
@@ -91,7 +33,6 @@ export const action = async (interaction) => {
 
         initData.pets.forEach(p => {
             if (!p.imageUrl) {
-                // 去掉開頭的 ✨ 以及括號稱號，還原純粹的魔寵名稱
                 const pureName = p.name.replace(/^✨/, '').split('（').at(0).trim();
                 const matched = allPetDocs.find(doc =>
                     doc.name === p.name ||
@@ -110,9 +51,14 @@ export const action = async (interaction) => {
         }
     }
 
+    let petPage = 0; // 當前檢視的魔寵索引 (0 = 第 1 隻)
 
-
-        let petPage = 0; // 🔥 每頁 3 隻的頁碼 (0 = 第1頁)
+    const getRoleTag = (p) => {
+        if (p.petType === 'mystic_combat') return '🛡️ 抵擋致命傷';
+        if (p.petType === 'mystic_prod') return '💰 每日產金幣';
+        if (p.rarity === 'SSS') return '🗡️ 機率偷襲';
+        return '🍀 尋寶夥伴';
+    };
 
     const buildFarmView = async (notice = '') => {
         const tData = territoryDB.get(userId);
@@ -121,6 +67,15 @@ export const action = async (interaction) => {
         const upgradeCost = maxSlots * 2500;
         const activePetId = tData.activeCombatPetId || null;
         const huntedPetsToday = tData.lastHuntReset === today ? (tData.dailyHuntPetIds || []) : [];
+
+        // 防呆：若放生後導致頁碼超出總數，自動拉回最後一頁
+        if (tData.pets.length === 0) {
+            petPage = 0;
+        } else if (petPage >= tData.pets.length) {
+            petPage = tData.pets.length - 1;
+        } else if (petPage < 0) {
+            petPage = 0;
+        }
 
         const eggListText = tData.eggs.length > 0
             ? tData.eggs.map((e, idx) => {
@@ -131,11 +86,11 @@ export const action = async (interaction) => {
             : '目前沒有孵化中的魔寵蛋（可透過 `/戀愛系統` 夫人寢室共度召喚）';
 
         const petListText = tData.pets.length > 0
-            ? tData.pets.map(p => {
-                const isCombat = p.id === activePetId ? ' ⚔️**[出戰助戰中]**' : '';
+            ? tData.pets.map((p, idx) => {
+                const pointer = idx === petPage ? '👉 ' : '• ';
+                const isCombat = p.id === activePetId ? ' ⚔️**[出戰中]**' : '';
                 const hunts = p.lastHuntDate === today ? (p.dailyHunts || 0) : 0;
-                const roleTag = p.petType === 'mystic_combat' ? '🛡️抵擋致命傷' : p.petType === 'mystic_prod' ? '💰每日產金幣' : p.rarity === 'SSS' ? '🗡️機率偷襲' : '🍀尋寶夥伴';
-                return `• \`${p.id}\` **${p.name}** (${p.rarity}｜${roleTag})｜今日尋寶 \`${hunts}/3\`${isCombat}`;
+                return `${pointer}\`${p.id}\` **${p.name}** (${p.rarity}｜${getRoleTag(p)})｜尋寶 \`${hunts}/3\`${isCombat}`;
             }).join('\n')
             : '農場目前空蕩蕩的，快去孵化第一隻魔寵吧！';
 
@@ -153,20 +108,28 @@ export const action = async (interaction) => {
                 { name: `🦊 已孵化魔寵名單`, value: petListText }
             );
 
-               const embeds = [mainEmbed];
-        const files = [];
+        const embeds = [mainEmbed];
 
-        // 🔥 下方第二塊獨立展示牆（一次列出全部最多 8 隻魔寵，4欄 x 2排）
+        // 🔥 下方單隻魔寵翻頁展示卡（直接讀取圖片網址，零 CPU 負擔）
         if (tData.pets.length > 0) {
-            const attachment = await createPetShowcaseImage(tData.pets.slice(0, 8));
-            files.push(attachment);
+            const currentPet = tData.pets[petPage];
+            const isCombat = currentPet.id === activePetId;
+            const hunts = currentPet.lastHuntDate === today ? (currentPet.dailyHunts || 0) : 0;
 
-            const galleryEmbed = new EmbedBuilder()
+            const petCardEmbed = new EmbedBuilder()
                 .setColor(0x3498db)
-                .setTitle(`🐾魔寵（${tData.pets.length} / ${maxSlots} 隻）`)
-                .setImage('attachment://pet_showcase.png');
+                .setTitle(`🐾 ${currentPet.name}（${currentPet.rarity}）`)
+                .setDescription(
+                    `🆔 **魔寵代碼**：\`${currentPet.id}\` ｜ ✨ **專屬特性**：${getRoleTag(currentPet)}\n` +
+                    `🧭 **今日尋寶**：\`${hunts} / 3\` 次 ｜ ⚔️ **出戰狀態**：${isCombat ? '✅ **隨行助戰中**' : '待命中'}`
+                )
+                .setFooter({ text: `第 ${petPage + 1} 隻 / 共 ${tData.pets.length} 隻魔寵` });
 
-            embeds.push(galleryEmbed);
+            if (currentPet.imageUrl) {
+                petCardEmbed.setImage(currentPet.imageUrl);
+            }
+
+            embeds.push(petCardEmbed);
         }
 
         const row1 = new ActionRowBuilder().addComponents(
@@ -175,6 +138,7 @@ export const action = async (interaction) => {
             new ButtonBuilder().setCustomId('farm_equip').setLabel('⚔️ 設定地下城助戰').setStyle(ButtonStyle.Primary).setDisabled(tData.pets.length === 0),
             new ButtonBuilder().setCustomId('farm_prod').setLabel('💰 領取生產型金幣').setStyle(ButtonStyle.Secondary).setDisabled(tData.pets.length === 0)
         );
+
         const row2 = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
                 .setCustomId('farm_upgrade')
@@ -184,17 +148,46 @@ export const action = async (interaction) => {
             new ButtonBuilder().setCustomId('farm_release').setLabel('🍃 解除契約 (放生)').setStyle(ButtonStyle.Danger).setDisabled(tData.pets.length === 0)
         );
 
-        return { embeds, components: [row1, row2], files };
-    };
+        const components = [row1, row2];
 
-        // 把原本的 const msg = await interaction.reply({ ...(await buildFarmView()), fetchReply: true }); 改成：
+        // 只要擁有 2 隻以上魔寵，就顯示翻頁按鈕列
+        if (tData.pets.length > 1) {
+            const pageRow = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('pet_prev')
+                    .setLabel('⬅️ 上一隻')
+                    .setStyle(ButtonStyle.Secondary),
+                new ButtonBuilder()
+                    .setCustomId('pet_next')
+                    .setLabel('➡️ 下一隻')
+                    .setStyle(ButtonStyle.Secondary)
+            );
+            components.push(pageRow);
+        }
+
+        return { embeds, components, files: [] };
+    };
     const msg = await interaction.editReply(await buildFarmView());
 
-    const collector = msg.createMessageComponentCollector({ time: 180000 });
+    // 監聽時間拉長為 15 分鐘 (900,000 毫秒)
+    const collector = msg.createMessageComponentCollector({ time: 900000 });
 
     collector.on('collect', async (i) => {
         if (i.user.id !== userId) {
             return i.reply({ content: '⚠️ 這不是你的魔寵農場！請自行輸入 `/魔寵農場`。', ephemeral: true });
+        }
+
+        // 0. 魔寵翻頁（循環切換）
+        if (i.customId === 'pet_prev' || i.customId === 'pet_next') {
+            const tData = territoryDB.get(userId);
+            if (tData.pets.length > 0) {
+                if (i.customId === 'pet_prev') {
+                    petPage = (petPage - 1 + tData.pets.length) % tData.pets.length;
+                } else {
+                    petPage = (petPage + 1) % tData.pets.length;
+                }
+            }
+            return i.update(await buildFarmView());
         }
 
         // 1. 孵化魔寵蛋（需有空位）
@@ -213,13 +206,13 @@ export const action = async (interaction) => {
             const egg = tData.eggs.splice(readyIdx, 1).at(0);
             const newPet = await rollNewPet(egg.rarity);
             tData.pets.push(newPet);
+            petPage = tData.pets.length - 1; // 孵化後自動跳轉到剛孵出的那一隻
 
             territoryDB.update(userId, { eggs: tData.eggs, pets: tData.pets });
             return i.update(await buildFarmView(
                 `🐣 蛋殼裂開了！成功孵化出 **${newPet.name}**（${newPet.rarity}｜代碼 \`${newPet.id}\`）！`
             ));
         }
-
 
         // 2. 戰場尋寶
         if (i.customId === 'farm_hunt') {
@@ -277,7 +270,6 @@ export const action = async (interaction) => {
                 ));
             } catch { return; }
         }
-
         // 3. 神祕稀有 SSS 魔寵（生產型）每日自動產出金幣
         if (i.customId === 'farm_prod') {
             const tData = territoryDB.get(userId);
@@ -330,12 +322,12 @@ export const action = async (interaction) => {
             } catch { return; }
         }
 
-        // 5. 擴建農場馴獸等級（最高 5 空位）
+        // 5. 擴建農場馴獸等級（最高 8 空位）
         if (i.customId === 'farm_upgrade') {
             const tData = territoryDB.get(userId);
             const maxSlots = Math.min(8, tData.farmLevel || 1);
             const upgradeCost = maxSlots * 2500;
-            if (maxSlots >= 5 || tData.gold < upgradeCost) {
+            if (maxSlots >= 8 || tData.gold < upgradeCost) {
                 return i.reply({ content: '⚠️ 無法擴建（已達上限或金幣不足）。', ephemeral: true });
             }
 

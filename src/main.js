@@ -159,6 +159,15 @@ client.on('messageCreate', async (message) => {
             message.reply(`❌ 執行快捷指令時發生未知錯誤。`);
         }
     }
+    // 加在 src/main.js 的最底下
+process.on('unhandledRejection', (error) => {
+    console.error('⚠️ [防崩潰護盾] 捕捉到未處理的 Promise 錯誤:', error);
+});
+
+process.on('uncaughtException', (error) => {
+    console.error('⚠️ [防崩潰護盾] 捕捉到未處理的例外錯誤:', error);
+});
+
 });
 
 
