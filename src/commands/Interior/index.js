@@ -60,7 +60,8 @@ export const action = async (interaction) => {
                         `• 宅邸客房：\`${tData.rooms.manorGuest.length}/5\` ｜ 宅邸雅房：\`${tData.rooms.manorElegant.length}/3\`\n` +
                         `• 夫人寢室：\`${tData.rooms.queenChamber.length}\` 位夫人入住`
                 }
-            );
+            )
+            .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194996/%E5%85%A7%E6%94%BF%E5%BB%B3.jpg');
 
         const row1 = new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId('int_hall').setLabel('👑 領主大廳(簽到/收稅)').setStyle(ButtonStyle.Primary),
@@ -225,7 +226,8 @@ export const action = async (interaction) => {
                     { name: `🏰 LV.3 宅邸客房 (${r.manorGuest.length}/5) [單間+1%稅收] ${tData.level < 3 ? '🔒(需LV.3)' : ''}`, value: r.manorGuest.length ? r.manorGuest.map(c => `\`${c}\``).join('、') : '空置中' },
                     { name: `👑 LV.4 宅邸雅房 (${r.manorElegant.length}/3) [單間+3%稅收] ${tData.level < 4 ? '🔒(需LV.4)' : ''}`, value: r.manorElegant.length ? r.manorElegant.map(c => `\`${c}\``).join('、') : '空置中' },
                     { name: `💖 LV.5 領主夫人寢室 (${r.queenChamber.length}位) [固定+10%稅收] ${tData.level < 5 ? '🔒(需LV.5)' : ''}`, value: r.queenChamber.length ? r.queenChamber.map(c => `\`${c}\``).join('、') : '空置中' }
-                );
+                )
+                .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194992/%E5%AE%A2%E6%88%BF%E9%9B%85%E6%88%BF%E5%A4%AB%E4%BA%BA%E5%AF%A2%E5%AE%A4.jpg');
 
             const row1 = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setCustomId('room_add_outerGuest').setLabel('+外院客房(LV1)').setStyle(ButtonStyle.Primary),
@@ -331,7 +333,8 @@ export const action = async (interaction) => {
                 .setDescription(
                     `當前領地治安度：**${tData.security}**\n📋 **執勤狀態**：${statusText}\n🎁 **單次獎勵**：治安度 **+15**、內政分數 **+10**` +
                     (notice ? `\n\n${notice}` : '')
-                );
+                )
+                .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194991/%E5%B4%97%E5%93%A8%E5%A1%94.jpg');
 
             const row = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setCustomId('patrol_dispatch').setLabel('🛡️ 派遣巡邏').setStyle(ButtonStyle.Primary).setDisabled(Boolean(p)),
@@ -417,7 +420,8 @@ export const action = async (interaction) => {
                     `💰 領地金幣：**${tData.gold.toLocaleString()}** ｜ 房間加成：**+${shopBonus}%**\n` +
                     `💵 預估單次打工收益：**${estGold.toLocaleString()}** 金幣\n📋 **營業狀態**：${statusText}` +
                     (notice ? `\n\n${notice}` : '')
-                );
+                )
+                .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194991/%E5%95%86%E5%BA%97%E8%A1%97.jpg');
 
             const row = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setCustomId('shop_dispatch').setLabel('🧑‍🍳 派遣打工').setStyle(ButtonStyle.Primary).setDisabled(Boolean(s)),

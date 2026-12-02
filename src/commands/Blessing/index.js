@@ -591,7 +591,8 @@ export const action = async (interaction) => {
         `> 📦 **已解鎖加護總數：** \`${ownedCodes.length}\` 款\n` +
         `> 🃏 **當前鎖定操作卡牌：** ${activeCard ? `**${activeCard.name}** \`[${activeCard.code}]\`` : '`尚未指定（套用時輸入一次即可連續換裝）`'}`
       )
-      .setFooter({ text: '加護為永久非消耗品，可隨時自由拆卸或更換至其他卡牌' });
+      .setFooter({ text: '加護為永久非消耗品，可隨時自由拆卸或更換至其他卡牌' })
+      .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194991/%E5%8A%A0%E8%AD%B7.jpg');
   };
 
   // 📄 產生「一頁 10 個加護清單」的畫面

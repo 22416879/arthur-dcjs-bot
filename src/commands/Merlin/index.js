@@ -126,7 +126,8 @@ export const action = async (interaction) => {
         { name: '⚜️ 外框加護', value: '40,000 金幣 + 2 張 SSR 券', inline: true },
         { name: '🕊️ 翅膀加護', value: '30,000 金幣 + 5 張 SR 券', inline: true }
       )
-            .setFooter({ text: '請從下方選單選擇欲瀏覽的加護種類' });
+            .setFooter({ text: '請從下方選單選擇欲瀏覽的加護種類' })
+            .setImage('https://res.cloudinary.com/npx1vymm/image/upload/v1796194992/%E6%A2%85%E6%9E%97.jpg');
 
   };
 
