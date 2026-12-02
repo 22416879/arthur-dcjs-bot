@@ -24,6 +24,32 @@ export const action = async (interaction) => {
     const userId = interaction.user.id;
     const lordName = interaction.member?.displayName || interaction.user.username;
 
+// 2. 統一計算商店街收益 (基礎上限 1500，房間加成照算)
+const calcShopGold = (tData) => {
+  const { shopBonus } = territoryDB.calcBonuses(tData);
+  const baseGold = Math.min(1500, 300 + tData.shopLevel * 150 + (tData.security || 0));
+  return Math.round(baseGold * (1 + shopBonus / 100));
+};
+
+// 3. 自動結算檢查函式 (開啟介面時觸發，也可放到你的定時排程中呼叫)
+const checkAndAutoClaimShop = (userId) => {
+  const tData = territoryDB.get(userId);
+  const s = tData.shopWork;
+  if (s && (Date.now() >= s.finishAt || IS_TESTING)) {
+    const earnedGold = calcShopGold(tData);
+    const expRes = addTerritoryExp(tData, 5);
+    territoryDB.update(userId, {
+      shopWork: null,
+      gold: tData.gold + earnedGold,
+      level: expRes.level,
+      exp: expRes.exp
+    });
+    return `💰 **${s.cardName}** (\`${s.cardCode}\`) 的 8 小時打工已完成，營業額 **+${earnedGold.toLocaleString()}** 金幣、內政 **+5** 已自動存入領地！`;
+  }
+  return '';
+};
+
+const MAX_SHOP_LEVEL = 8; // 等級上限設為 8 (300 + 8*150 = 1500)
     // 產生內政廳主畫面
       // 產生內政廳主畫面
         // 產生內政廳主畫面
@@ -309,7 +335,7 @@ export const action = async (interaction) => {
                 // ==========================================
         // 3. 崗哨塔巡邏 (不可派 UR，提升治安與內政)
         // ==========================================
-        const IS_TESTING = true; // 🔥 測試開關：true = 瞬間完成，正式上線改為 false
+        const IS_TESTING = false; // 🔥 測試開關：true = 瞬間完成，正式上線改為 false
 
         const buildPatrolView = (notice = '') => {
             const tData = territoryDB.get(userId);
@@ -394,34 +420,7 @@ export const action = async (interaction) => {
         // 4. 卡梅洛商店街 (不可派 UR，賺取金幣與升級)
         // ==========================================
        // 1. 取得台灣時間今日字串 (YYYY-MM-DD)，用於判斷每日重置
-const getTodayStr = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Taipei' });
 
-// 2. 統一計算商店街收益 (基礎上限 1500，房間加成照算)
-const calcShopGold = (tData) => {
-  const { shopBonus } = territoryDB.calcBonuses(tData);
-  const baseGold = Math.min(1500, 300 + tData.shopLevel * 150 + (tData.security || 0));
-  return Math.round(baseGold * (1 + shopBonus / 100));
-};
-
-// 3. 自動結算檢查函式 (開啟介面時觸發，也可放到你的定時排程中呼叫)
-const checkAndAutoClaimShop = (userId) => {
-  const tData = territoryDB.get(userId);
-  const s = tData.shopWork;
-  if (s && (Date.now() >= s.finishAt || IS_TESTING)) {
-    const earnedGold = calcShopGold(tData);
-    const expRes = addTerritoryExp(tData, 5);
-    territoryDB.update(userId, {
-      shopWork: null,
-      gold: tData.gold + earnedGold,
-      level: expRes.level,
-      exp: expRes.exp
-    });
-    return `💰 **${s.cardName}** (\`${s.cardCode}\`) 的 8 小時打工已完成，營業額 **+${earnedGold.toLocaleString()}** 金幣、內政 **+5** 已自動存入領地！`;
-  }
-  return '';
-};
-
-const MAX_SHOP_LEVEL = 8; // 等級上限設為 8 (300 + 8*150 = 1500)
 
 const buildShopView = (notice = '') => {
   // 每次渲染介面時，先檢查是否有到期的打工並自動結算
