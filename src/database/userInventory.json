@@ -5,6 +5,8 @@
         "sr_ticket": 999539,
         "ssr_ticket": 999451,
         "sss_ticket": 999514,
+        "createdAt": "2026-12-03T08:04:19.231Z",
+        "updatedAt": "2026-12-03T08:04:19.231Z",
         "lastRumorDate": "2026-11-28",
         "forgeBuff": {
             "remainingBattles": 0,
@@ -43,7 +45,12 @@
             "uhi9c3",
             "f9v2fa",
             "irqkd8",
-            "8k8i5q"
+            "8k8i5q",
+            "ewbvj3",
+            "yq26du",
+            "ewyvbe",
+            "kf85ce",
+            "3wkq23"
         ],
         "blessings": {
             "background": [
@@ -51,19 +58,31 @@
                     "code": "4qksnm",
                     "name": "露比",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796031078/%E9%9C%B2%E6%AF%94.jpg",
-                    "acquiredAt": "2026-12-01T11:04:47.273Z"
+                    "acquiredAt": "2026-12-01T11:04:47.274Z"
                 },
                 {
                     "code": "je85fr",
                     "name": "mem_cho",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107718/mem_cho.jpg",
-                    "acquiredAt": "2026-12-01T11:32:25.468Z"
+                    "acquiredAt": "2026-12-01T11:32:25.469Z"
                 },
                 {
                     "code": "uhi9c3",
                     "name": "有馬佳奈",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107719/%E6%9C%89%E9%A6%AC%E4%BD%B3%E5%A5%88.jpg",
                     "acquiredAt": "2026-12-01T14:24:01.359Z"
+                },
+                {
+                    "code": "kf85ce",
+                    "name": "隕石坑",
+                    "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796201609/%E9%9A%95%E7%9F%B3%E5%9D%91.jpg",
+                    "acquiredAt": "2026-12-02T08:54:28.949Z"
+                },
+                {
+                    "code": "3wkq23",
+                    "name": "羅傑海賊團",
+                    "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796283422/%E7%BE%85%E5%82%91%E6%B5%B7%E8%B3%8A%E5%9C%98.jpg",
+                    "acquiredAt": "2026-12-03T07:59:27.363Z"
                 }
             ],
             "frame": [
@@ -71,31 +90,31 @@
                     "code": "c6mw9m",
                     "name": "聖光結界",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796105284/%E8%81%96%E5%85%89%E7%B5%90%E7%95%8C.png",
-                    "acquiredAt": "2026-12-01T11:05:18.186Z"
+                    "acquiredAt": "2026-12-01T11:05:18.187Z"
                 },
                 {
                     "code": "ivfte9",
                     "name": "karuta",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796105286/karuta.png",
-                    "acquiredAt": "2026-12-01T11:33:41.756Z"
+                    "acquiredAt": "2026-12-01T11:33:41.757Z"
                 },
                 {
                     "code": "gm9xzf",
                     "name": "賽博霓虹",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796105289/%E8%B3%BD%E5%8D%9A%E9%9C%93%E8%99%B9.png",
-                    "acquiredAt": "2026-12-01T11:38:14.072Z"
+                    "acquiredAt": "2026-12-01T11:38:14.073Z"
                 },
                 {
                     "code": "wqtcth",
                     "name": "金戒玫瑰",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796105284/%E9%87%91%E6%88%92%E7%8E%AB%E7%91%B0.png",
-                    "acquiredAt": "2026-12-01T11:57:14.983Z"
+                    "acquiredAt": "2026-12-01T11:57:14.984Z"
                 },
                 {
                     "code": "f9v2fa",
                     "name": "烈焰星雲",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796105283/%E7%83%88%E7%84%B0%E6%98%9F%E9%9B%B2.png",
-                    "acquiredAt": "2026-12-01T14:24:22.712Z"
+                    "acquiredAt": "2026-12-01T14:24:22.713Z"
                 }
             ],
             "effect": [
@@ -109,19 +128,19 @@
                     "code": "nqkicy",
                     "name": "幻彩燈海",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107346/%E5%B9%BB%E5%BD%A9%E7%87%88%E6%B5%B7.png",
-                    "acquiredAt": "2026-12-01T11:33:57.207Z"
+                    "acquiredAt": "2026-12-01T11:33:57.208Z"
                 },
                 {
                     "code": "66u37u",
                     "name": "金沙光圈",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107347/%E9%87%91%E6%B2%99%E5%85%89%E5%9C%88.png",
-                    "acquiredAt": "2026-12-01T11:59:08.999Z"
+                    "acquiredAt": "2026-12-01T11:59:09.000Z"
                 },
                 {
                     "code": "8k8i5q",
                     "name": "萬眾矚目",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107348/%E8%90%AC%E7%9C%BE%E7%9F%9A%E7%9B%AE.png",
-                    "acquiredAt": "2026-12-01T14:28:57.517Z"
+                    "acquiredAt": "2026-12-01T14:28:57.518Z"
                 }
             ],
             "outside_frame": [
@@ -129,19 +148,19 @@
                     "code": "i5ekan",
                     "name": "幻彩藍鑽",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107660/%E5%B9%BB%E5%BD%A9%E8%97%8D%E9%91%BD.png",
-                    "acquiredAt": "2026-12-01T11:06:25.396Z"
+                    "acquiredAt": "2026-12-01T11:06:25.397Z"
                 },
                 {
                     "code": "ja5q3p",
                     "name": "薔薇流光",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107685/%E8%96%94%E8%96%87%E6%B5%81%E5%85%89.png",
-                    "acquiredAt": "2026-12-01T11:34:13.908Z"
+                    "acquiredAt": "2026-12-01T11:34:13.909Z"
                 },
                 {
                     "code": "kv5qrd",
                     "name": "曜金星角",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107674/%E6%9B%9C%E9%87%91%E6%98%9F%E8%A7%92.png",
-                    "acquiredAt": "2026-12-01T13:03:08.925Z"
+                    "acquiredAt": "2026-12-01T13:03:08.926Z"
                 }
             ],
             "wing": [
@@ -149,7 +168,7 @@
                     "code": "w8bnit",
                     "name": "聖月羽翼",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107620/%E8%81%96%E6%9C%88%E7%BE%BD%E7%BF%BC.png",
-                    "acquiredAt": "2026-12-01T11:06:48.445Z"
+                    "acquiredAt": "2026-12-01T11:06:48.446Z"
                 },
                 {
                     "code": "dadcd6",
@@ -161,40 +180,38 @@
                     "code": "t9zem2",
                     "name": "蜘蛛俠",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107615/%E8%9C%98%E8%9B%9B%E4%BF%A0.png",
-                    "acquiredAt": "2026-12-01T13:50:03.084Z"
+                    "acquiredAt": "2026-12-01T13:50:03.085Z"
                 },
                 {
                     "code": "irqkd8",
                     "name": "君の名は",
                     "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796107630/%E5%90%9B%E3%81%AE%E5%90%8D%E3%81%AF.png",
-                    "acquiredAt": "2026-12-01T14:24:36.435Z"
+                    "acquiredAt": "2026-12-01T14:24:36.436Z"
+                },
+                {
+                    "code": "ewbvj3",
+                    "name": "大宮忍",
+                    "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796149918/%E5%A4%A7%E5%AE%AE%E5%BF%8D.png",
+                    "acquiredAt": "2026-12-01T18:36:27.198Z"
+                },
+                {
+                    "code": "yq26du",
+                    "name": "龍珠超",
+                    "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796149918/%E9%BE%8D%E7%8F%A0%E8%B6%85.png",
+                    "acquiredAt": "2026-12-01T18:37:06.648Z"
+                },
+                {
+                    "code": "ewyvbe",
+                    "name": "希爾維莉亞_雷歐迪爾",
+                    "imageUrl": "https://res.cloudinary.com/npx1vymm/image/upload/v1796149917/%E5%B8%8C%E7%88%BE%E7%B6%AD%E8%8E%89%E4%BA%9E_%E9%9B%B7%E6%AD%90%E8%BF%AA%E7%88%BE.png",
+                    "acquiredAt": "2026-12-01T18:37:23.137Z"
                 }
             ]
-        }
+        },
+        "userId": "1271276618257666143"
     },
     "1266642106311774261": {
         "c_ticket": 0,
-        "r_ticket": 0,
-        "sr_ticket": 0,
-        "ssr_ticket": 0,
-        "sss_ticket": 0,
-        "lastRumorDate": "2026-11-27",
-        "forgeBuff": {
-            "remainingBattles": 3,
-            "bonus": {
-                "hp": 100,
-                "atk": 20,
-                "def": 20
-            }
-        }
-    },
-    "997893033393672202": {
-        "c_ticket": 0,
-        "r_ticket": 0,
-        "sr_ticket": 0,
-        "ssr_ticket": 0,
-        "sss_ticket": 0,
-        "lastRumorDate": "2026-11-27",
         "forgeBuff": {
             "remainingBattles": 3,
             "bonus": {
@@ -203,11 +220,32 @@
                 "def": 20
             }
         },
+        "lastRumorDate": "2026-11-27",
+        "r_ticket": 0,
+        "sr_ticket": 0,
+        "ssr_ticket": 0,
+        "sss_ticket": 0
+    },
+    "997893033393672202": {
         "battleRank": "Wolf",
-        "totalWins": 0,
-        "daysParticipated": 0,
-        "lastParticipateDate": "",
+        "c_ticket": 0,
         "dailyAttempts": 0,
-        "lastAttemptDate": "2026-11-27"
+        "daysParticipated": 0,
+        "forgeBuff": {
+            "remainingBattles": 3,
+            "bonus": {
+                "hp": 100,
+                "atk": 20,
+                "def": 20
+            }
+        },
+        "lastAttemptDate": "2026-11-27",
+        "lastParticipateDate": "",
+        "lastRumorDate": "2026-11-27",
+        "r_ticket": 0,
+        "sr_ticket": 0,
+        "ssr_ticket": 0,
+        "sss_ticket": 0,
+        "totalWins": 0
     }
 }
